@@ -1,5 +1,6 @@
 <script lang="ts">
   import { DASH, num, money, agoFromIso } from "../lib/format";
+  import { closeReasonView } from "../lib/closeReason";
   import {
     facetCounts,
     matchesFacets,
@@ -138,7 +139,7 @@
             {#each shown as r, i (r?.[view.idKey] ?? i)}
               <tr class:sel={openRow === r} onclick={() => (openRow = r)}>
                 {#each view.cols as c (c.key)}
-                  <td class:r={c.kind === "num" || c.kind === "money"} class="nw {signCls(r, c)}" title={c.kind === "time" ? String(r?.[c.key] ?? "") : undefined}>
+                  <td class:r={c.kind === "num" || c.kind === "money"} class="nw {signCls(r, c)}" title={c.kind === "time" ? String(r?.[c.key] ?? "") : c.key === "closeReasonShown" ? (closeReasonView(r).raw ?? undefined) : undefined}>
                     {cell(r, c)}{#if c.provenance && r?.[c.key] != null}<span class="pv" class:warnpv={prov(r) !== "measured"}>{prov(r) ?? "no provenance"}</span>{/if}
                   </td>
                 {/each}

@@ -5,6 +5,7 @@
 // an em-dash downstream.
 
 import { getBotApiUrl } from "./config";
+import { closeReasonView } from "./closeReason";
 import { authHeaders, handleUnauthorized } from "./auth";
 import type { DbOverview } from "./dbOverview";
 import { buildSignalsCatalogQuery, type SignalsCatalogQuery } from "./signalsCatalog";
@@ -128,6 +129,7 @@ export interface ClosedTrade {
   // Plain-English label + the journal exit_reason (e.g. live_review_close); absent on an older API.
   closeReasonLabel?: string | null;
   closeReasonRaw?: string | null;
+  closeReasonShown?: string | null; // derived client-side by normalizeClosedTrade
   closedAt?: string | null;
   openedAt?: string | null;
   // "measured" | "estimated" | "fabricated" | "unverified" — is realizedPnl a
@@ -238,7 +240,8 @@ function normalizeClosedTrade(r: ClosedTrade): ClosedTrade {
   // endpoint returns `realizedPnl` (not `pnl`) and carries the strategy in
   // `pattern` (not `strategy`). Without this, Trades/Accounts/Overview show
   // Net P&L / Win rate / Strategy as "—" despite real closed trades.
-  return { ...r, pnl: r.pnl ?? r.realizedPnl ?? null, strategy: r.strategy ?? r.pattern ?? null };
+  // closeReasonShown: derived display value (label, else raw, else legacy bucket; never "other") for the explorer column/facet.
+  return { ...r, pnl: r.pnl ?? r.realizedPnl ?? null, strategy: r.strategy ?? r.pattern ?? null, closeReasonShown: closeReasonView(r).label };
 }
 
 /**
