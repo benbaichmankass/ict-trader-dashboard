@@ -3,6 +3,7 @@
   import { api, type BotStats, type Performance, type Position, type ClosedTrade } from "../lib/api";
   import { FUNDING_OPTIONS, DAY_SNAPS, sinceDays, perfWindowFor, gotoDetail } from "../lib/nav";
   import { accountBooks, bookOfRow, isPaperBook, normalizeFunding, countUnassigned, FUNDING_BOOKS, FUNDING_LABEL, type FundingBook } from "../lib/funding";
+  import { closeReasonView } from "../lib/closeReason";
   import ClosedTradeCard from "../components/ClosedTradeCard.svelte";
   import { closedFills, fillClosedAt, fillProvenance } from "../lib/propPnl";
   import { money, signClass, DASH, agoFromIso } from "../lib/format";
@@ -650,7 +651,7 @@
         <table>
           <thead>
             <tr>
-              <th>Symbol</th><th>Dir</th><th>Strategy</th><th>Account</th><th class="r">P&L</th><th>Closed</th>
+              <th>Symbol</th><th>Dir</th><th>Strategy</th><th>Account</th><th class="r">P&L</th><th>Closed by</th><th>Closed</th>
             </tr>
           </thead>
           <tbody>
@@ -663,10 +664,11 @@
                 <td class="muted">{t.strategy ?? DASH}</td>
                 <td class="muted">{t.account ?? DASH}</td>
                 <td class="r mono {signClass(t.pnl)}">{money(t.pnl, { sign: true })}</td>
+                <td class="muted" title={closeReasonView(t).raw ?? undefined}>{closeReasonView(t).label ?? DASH}</td>
                 <td class="muted">{agoFromIso(t.closedAt)}</td>
               </tr>
               {#if openClosed.has(ck)}
-                <tr class="cardrow"><td colspan="6"><ClosedTradeCard {t} /></td></tr>
+                <tr class="cardrow"><td colspan="7"><ClosedTradeCard {t} /></td></tr>
               {/if}
             {/each}
           </tbody>

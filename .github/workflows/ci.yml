@@ -283,3 +283,17 @@ jobs:
         run: node webapp/tests/explorer-views.mjs --self-test
       - name: Explorer keys must exist in the real responses
         run: node webapp/tests/explorer-views.mjs
+
+  webapp-close-reason:
+    # Closed-trade "closed by" display: label, raw on hover, never "other". Zero dependencies.
+    name: webapp-close-reason
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prove the checker can fail
+        run: node webapp/tests/close-reason.mjs --self-test
+      - name: Close-reason helper
+        run: node webapp/tests/close-reason.mjs
