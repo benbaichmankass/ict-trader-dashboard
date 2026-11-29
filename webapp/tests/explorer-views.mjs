@@ -20,7 +20,7 @@ const fx = JSON.parse(readFileSync(join(HERE, "fixtures", "explorer_rows.json"),
 
 // Fields the SPA's api.ts derives client-side (normalizeClosedTrade: pnl <- realizedPnl,
 // strategy <- pattern). They are real reads with a named writer, just not on the wire.
-const DERIVED = { trades: new Set(["pnl", "strategy"]), signals: new Set(), packages: new Set() };
+const DERIVED = { trades: new Set(["pnl", "strategy", "closeReasonShown"]), signals: new Set(), packages: new Set() };
 
 // Documented /api/bot/db/overview keys (bot repo docs/plans/DATA-EXPLORER-SPA-HANDOFF.md, 2026-10-14).
 const OVERVIEW_KEYS = new Set([

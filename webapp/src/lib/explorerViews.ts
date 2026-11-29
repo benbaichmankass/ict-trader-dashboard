@@ -36,10 +36,10 @@ export const TRADES_VIEW: View = {
     { key: "side", label: "Side" },
     { key: "accountClass", label: "Class" },
     { key: "pnl", label: "P&L", kind: "money", provenance: true },
-    { key: "closeReason", label: "Close reason" },
+    { key: "closeReasonShown", label: "Close reason" },
   ],
-  facets: ["accountClass", "account", "strategy", "symbol", "assetClass", "side", "closeReason", "pnlProvenance"],
-  search: ["id", "symbol", "account", "strategy", "pattern", "closeReason"],
+  facets: ["accountClass", "account", "strategy", "symbol", "assetClass", "side", "closeReasonShown", "pnlProvenance"],
+  search: ["id", "symbol", "account", "strategy", "pattern", "closeReasonShown"],
   defaultSort: "closedAt",
 };
 
