@@ -125,6 +125,9 @@ export interface ClosedTrade {
   realizedPnlPct?: number | null;
   pattern?: string | null;
   closeReason?: string | null;
+  // Plain-English label + the journal exit_reason (e.g. live_review_close); absent on an older API.
+  closeReasonLabel?: string | null;
+  closeReasonRaw?: string | null;
   closedAt?: string | null;
   openedAt?: string | null;
   // "measured" | "estimated" | "fabricated" | "unverified" — is realizedPnl a

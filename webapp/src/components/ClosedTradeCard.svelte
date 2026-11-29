@@ -6,6 +6,7 @@
   // CLOSED-TRADE-SNAPSHOT); this card only READS it. That route does not exist
   // yet, so the snapshot slot says so — no live re-render stands in for it.
   import { onMount } from "svelte";
+  import { closeReasonView } from "../lib/closeReason";
   import { api, type ClosedTrade, type BracketHistory } from "../lib/api";
   import { packageForClosedTrade } from "../lib/brackets";
   import { money, num, signClass, DASH } from "../lib/format";
@@ -29,7 +30,7 @@
   let snapNote = $state<string | null>(null);
 
   const sell = $derived(/^(s|short)/i.test(String(t.direction ?? t.side ?? "")));
-  const exitReason = $derived(a.closeReason ?? a.exitReason ?? a.exit_reason ?? pkg?.closeReason ?? null);
+  const crv = $derived(closeReasonView({ ...a, closeReason: a.closeReason ?? pkg?.closeReason }));
   const iso = (v: string | null | undefined) => (v ? String(v).slice(0, 16).replace("T", " ") + "Z" : DASH);
   const lvl = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? String(+v.toPrecision(7)) : DASH);
   // Levels set at entry: the package's own SL/TP (the decision), else the first history level.
@@ -84,7 +85,7 @@
     <div><dt>Size</dt><dd class="mono">{t.qty == null ? DASH : num(t.qty, 4)}</dd></div>
     <div><dt>P&amp;L</dt><dd class="mono {signClass(t.pnl)}">{t.pnl == null ? DASH : money(t.pnl, { sign: true })}</dd></div>
     <div><dt>P&amp;L provenance</dt><dd>{a.pnlProvenance ?? DASH}</dd></div>
-    <div><dt>Exit reason</dt><dd><b>{exitReason ?? DASH}</b></dd></div>
+    <div><dt>Exit reason</dt><dd><b title={crv.raw ?? undefined}>{crv.label ?? DASH}</b>{#if crv.raw} <span class="muted mono small">({crv.raw})</span>{/if}</dd></div>
     <div><dt>Opened</dt><dd class="mono">{iso(t.openedAt)}</dd></div>
     <div><dt>Closed</dt><dd class="mono">{iso(t.closedAt)}</dd></div>
     <div><dt>Account</dt><dd>{t.account ?? DASH}</dd></div>
