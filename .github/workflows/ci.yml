@@ -219,6 +219,21 @@ jobs:
       - name: Book classification contract
         run: node webapp/tests/funding-books.mjs
 
+  webapp-desk-sessions:
+    # Overview desk sessions: grouped by packet, newest first; an unknown order/fill outcome is never
+    # shown as "not implemented". Zero dependencies.
+    name: webapp-desk-sessions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prove the checker can fail
+        run: node webapp/tests/desk-sessions.mjs --self-test
+      - name: Desk sessions grouping contract
+        run: node webapp/tests/desk-sessions.mjs
+
   webapp-upnl:
     # Open-trade uPnL: one value per row, source labelled, "-" only when truly unread
     # (the Overview once showed a payload null AND a browser estimate in one cell). Zero dependencies.
