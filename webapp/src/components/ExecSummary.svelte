@@ -2,6 +2,7 @@
   import type { BotStats, Performance, Position } from "../lib/api";
   import { money, pct, num, signClass, agoFromIso, DASH } from "../lib/format";
   import { acquireTicker, bybitLast, isBybitLinear, liveUpnl } from "../lib/bybitStream";
+  import { mergeOpenRows } from "../lib/propRows";
   import { upnlView, upnlTotal, upnlCaption, type UpnlView } from "../lib/upnl";
   import TradeCard from "./TradeCard.svelte";
   let scrollW = $state(0); // visible width of the open-trades scroll area (pins the trade card to it)
@@ -67,9 +68,17 @@
       openedAt: t.opened_at, accountClass: "prop",
     }) as unknown as Position),
   );
-  const segOpen = $derived(
-    funding === "prop" ? propOpen : positions.filter((p) => bookOfRow(p, books) === funding),
+  // Live money + prop in ONE open-trades list (operator 2026-12-04). The bot's `include_prop=true`
+  // rows win; until that route is live the prop journal's open trades fill in (de-duplicated by id).
+  // The STATS below stay book-pure (statOpen): the Live money card is live only, the Prop card prop only.
+  const liveOpen = $derived(positions.filter((p) => bookOfRow(p, books) === "real"));
+  const bundledProp = $derived(positions.filter((p) => bookOfRow(p, books) === "prop"));
+  const propOnly = $derived<Position[]>(bundledProp.length ? bundledProp : propOpen);
+  const statOpen = $derived(
+    funding === "prop" ? propOnly : funding === "real" ? liveOpen : positions.filter((p) => bookOfRow(p, books) === funding),
   );
+  const combined = $derived(funding === "real" || funding === "prop");
+  const segOpen = $derived<Position[]>(combined ? mergeOpenRows(liveOpen, bundledProp, propOpen) : statOpen);
   // Live uPnL for crypto rows from Bybit's public tickers stream (browser-direct,
   // SPA handoff § 1): one ticker topic per open *USDT symbol in view, released
   // when the symbol leaves the view. Shown BESIDE the broker/mark figure.
@@ -88,18 +97,18 @@
     // total first; else the total including labelled mark estimates (shown as "est."); else "—".
     if (funding === "prop") {
       const m = propOverview?.unrealized_pnl, e = propOverview?.unrealized_pnl_incl_estimates;
-      if (typeof m === "number") return { sum: m, known: segOpen.length, est: false, partial: null };
-      if (typeof e === "number") return { sum: e, known: segOpen.length, est: true, partial: null };
+      if (typeof m === "number") return { sum: m, known: statOpen.length, est: false, partial: null };
+      if (typeof e === "number") return { sum: e, known: statOpen.length, est: true, partial: null };
       // No book figure (an account's uPnL is unknown): the trades that DO carry one, summed and labelled as a
       // partial "k of n trades" — never presented as the book total. "—" only when no trade carries a figure.
       let ps = 0, pk = 0, pe = false;
-      for (const p of segOpen) if (typeof p.unrealizedPnl === "number") {
+      for (const p of statOpen) if (typeof p.unrealizedPnl === "number") {
         ps += p.unrealizedPnl; pk++; if ((p as any).unrealizedPnlSource === "estimate") pe = true;
       }
-      return pk ? { sum: ps, known: pk, est: pe, partial: `${pk} of ${segOpen.length} trades` }
+      return pk ? { sum: ps, known: pk, est: pe, partial: `${pk} of ${statOpen.length} trades` }
                 : { sum: null, known: 0, est: false, partial: null };
     }
-    const t = upnlTotal(segOpen.map((p) => viewOf(p, $bybitLast)));
+    const t = upnlTotal(statOpen.map((p) => viewOf(p, $bybitLast)));
     return { sum: t.sum, known: t.read, est: t.estimated > 0, partial: upnlCaption(t) };
   });
 
@@ -153,7 +162,7 @@
   // behind the toggle. Prop comes from its own journal; uPnL "—" when none known.
   const glance = $derived(
     FUNDING_BOOKS.map((b) => {
-      const rows = b === "prop" ? propOpen : positions.filter((p) => bookOfRow(p, books) === b);
+      const rows = b === "prop" ? propOnly : positions.filter((p) => bookOfRow(p, books) === b);
       const t = upnlTotal(rows.map((p) => viewOf(p, $bybitLast)));
       return { book: b, open: rows.length, upnl: t.sum, cap: upnlCaption(t) };
     }),
@@ -222,7 +231,7 @@
 
   <div class="grid">
     <div class="metric"><div class="k">Total equity</div><div class="v">{equity == null ? DASH : money(equity)}</div></div>
-    <div class="metric"><div class="k">Open trades</div><div class="v">{funding === "prop" && !propOverview?.present ? DASH : num(segOpen.length)}</div></div>
+    <div class="metric"><div class="k">Open trades</div><div class="v">{funding === "prop" && !propOverview?.present ? DASH : num(statOpen.length)}</div></div>
     <div class="metric">
       <div class="k">Realized P&L · {winLabel}</div>
       <div class="v {signClass(realized)}">{realized == null ? DASH : money(realized, { sign: true })}</div>
@@ -280,9 +289,9 @@
   {/if}
 
   <div class="ot">
-    <div class="oth">Open trades · {segName}</div>
+    <div class="oth">Open trades · {combined ? "live money + prop" : segName}</div>
     {#if segOpen.length === 0}
-      <div class="cap">No open {segName} trades right now.</div>
+      <div class="cap">No open {combined ? "live money or prop" : segName} trades right now.</div>
     {:else}
       <div class="scroll" bind:clientWidth={scrollW}>
         <table>
@@ -294,7 +303,7 @@
               <tr class="click" class:openrow={openCards.has(k)} onclick={() => toggleCard(k)}
                 tabindex="0" role="button" aria-expanded={openCards.has(k)}
                 onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleCard(k); } }}>
-                <td class="sym">{openCards.has(k) ? "▾" : "▸"} {p.symbol ?? DASH}</td>
+                <td class="sym">{openCards.has(k) ? "▾" : "▸"} {p.symbol ?? DASH}{#if p.accountClass === "prop"} <span class="pbadge">prop</span>{/if}</td>
                 <td class={String(p.side).toLowerCase() === "sell" ? "neg" : "pos"}>{(p.side ?? DASH).toString().toUpperCase()}</td>
                 <td class="r mono hide-sm">{p.qty ?? DASH}</td>
                 <td class="r mono hide-sm">{money(p.entryPrice)}</td>
@@ -302,7 +311,7 @@
                 <td class="r mono hide-sm">{p.stopLoss ? money(p.stopLoss) : DASH}</td>
                 <td class="r mono hide-sm">{p.takeProfit ? money(p.takeProfit) : DASH}</td>
                 <td class="muted strat">{p.pattern ?? DASH}</td>
-                <td class="muted hide-sm">{p.account ?? DASH}</td>
+                <td class="muted hide-sm">{p.account ?? DASH}{#if p.accountClass === "prop"} <span class="pbadge">prop</span>{/if}</td>
                 <td class="r mono {signClass(uv.value)}" title={uv.title}>{uv.value == null ? DASH : money(uv.value, { sign: true })}<div class="est ulabel">{uv.label}</div></td>
                 <td class="muted hide-sm">{agoFromIso(p.openedAt)}</td>
               </tr>
@@ -335,6 +344,7 @@
   .propnote { color: var(--muted); font-size: 12.5px; }
   .est { color: var(--muted); font-size: 11px; font-weight: 400; }
   .ulabel { white-space: nowrap; }
+  .pbadge { font-size: 10px; border: 1px solid var(--border); border-radius: 999px; padding: 0 6px; color: var(--muted); font-weight: 400; }
   /* Strategy names (e.g. claude_desk_macro) wrap on a phone instead of being cut by the scroll. */
   /* Phone: the open-trades table drops its secondary columns (they are all in the expanded card) so strategy and uPnL stay on screen. */
   @media (max-width: 760px) {

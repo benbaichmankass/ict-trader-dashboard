@@ -519,6 +519,10 @@ export const api = {
   stats: (signal?: AbortSignal) => get<BotStats>("/api/bot/stats", signal),
   positions: (signal?: AbortSignal) =>
     get<Position[]>("/api/bot/positions?include_paper=true", signal),
+  // Overview only (operator 2026-12-04): live + prop in one list. `include_prop=true` is the bot's merge
+  // (backend #31448, ids "prop-<fill id>"); a bot without it ignores the param and the SPA falls back to the prop journal.
+  positionsWithProp: (signal?: AbortSignal) =>
+    get<Position[]>("/api/bot/positions?include_paper=true&include_prop=true", signal),
   performance: (window = "7d", signal?: AbortSignal) =>
     get<Performance>(`/api/bot/performance?window=${encodeURIComponent(window)}`, signal),
   candles: (symbol: string, interval = "15m", limit = 200, signal?: AbortSignal) =>
@@ -542,13 +546,14 @@ export const api = {
   // bot returns (`X-Total-Count` / `X-Has-More`) so a caller can walk `offset`
   // past the 200-row cap instead of silently truncating a wide window.
   closedTradesPage: (
-    opts: { since?: string; includePaper?: boolean; limit?: number; offset?: number } = {},
+    opts: { since?: string; includePaper?: boolean; includeProp?: boolean; limit?: number; offset?: number } = {},
     signal?: AbortSignal,
   ) =>
     (async () => {
       const q = new URLSearchParams();
       if (opts.since) q.set("since", opts.since);
       if (opts.includePaper) q.set("include_paper", "true");
+      if (opts.includeProp) q.set("include_prop", "true");
       q.set("limit", String(Math.min(opts.limit ?? 200, 200)));
       q.set("offset", String(opts.offset ?? 0));
       const res = await getRaw(`/api/bot/trades/closed?${q.toString()}`, signal);

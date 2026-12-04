@@ -5,6 +5,7 @@
   import { accountBooks, bookOfRow, isPaperBook, normalizeFunding, countUnassigned, FUNDING_BOOKS, FUNDING_LABEL, type FundingBook } from "../lib/funding";
   import { closeReasonView } from "../lib/closeReason";
   import ClosedTradeCard from "../components/ClosedTradeCard.svelte";
+  import { fillToClosedTrade, propFillIdOf, mergeClosedRows } from "../lib/propRows";
   import { closedFills, fillClosedAt, fillProvenance } from "../lib/propPnl";
   import { money, signClass, DASH, agoFromIso } from "../lib/format";
   import ExecSummary from "../components/ExecSummary.svelte";
@@ -29,7 +30,7 @@
   // /performance + /prop/overview serve only 24h|7d|30d|all → the effective window.
   const win = $derived(perfWindowFor(days));
   // Last-closed-trades book filter: multi-select, any combination.
-  let closedBooks = $state<FundingBook[]>(["real"]);
+  let closedBooks = $state<FundingBook[]>(["real", "prop"]); // live + prop together by default
   function toggleClosedBook(b: FundingBook) {
     closedBooks = closedBooks.includes(b) ? closedBooks.filter((x) => x !== b) : [...closedBooks, b];
   }
@@ -167,7 +168,7 @@
     if (posTimer) return;
     posTimer = setTimeout(() => {
       posTimer = null;
-      api.positions().then((v) => { positions = v; positionsAt = Date.now(); }).catch(() => {});
+      api.positionsWithProp().then((v) => { positions = v; positionsAt = Date.now(); }).catch(() => {});
     }, 400);
   }
   let refreshing = $state(false);
@@ -195,7 +196,7 @@
       (() => { const w = win; return api.performance(w).then((v) => { if (w === win) perf = v; }); })(),
       // T2: while the push stream is live, /positions is re-read ONLY on its frames
       // (see onStreamFrame below) — this poll reads it only as the labelled fallback.
-      isStreamLive() ? Promise.resolve() : api.positions().then((v) => { positions = v; positionsAt = Date.now(); }),
+      isStreamLive() ? Promise.resolve() : api.positionsWithProp().then((v) => { positions = v; positionsAt = Date.now(); }),
       api.balances().then((v) => { balances = v; }),
       api.config().then((v) => { config = v; }),
       api.strategies().then((v) => { strategies = v; }),
@@ -291,10 +292,10 @@
       recentClosedRows = [];
       recentClosedHasMore = false;
     }
-    // Prop closed trades come from the prop journal, not /trades/closed — not
-    // wired into this fetch (a visible note says so when Prop is ticked).
+    // Live + prop in ONE list: the bot's `include_prop=true` merge carries prop closes (first page only);
+    // the prop-journal fallback below fills in until that route is live (de-duplicated by id).
     const sel = [...closedBooks];
-    if (!sel.some((b) => b !== "prop")) {
+    if (sel.length === 0) {
       recentClosedHasMore = false;
       return;
     }
@@ -302,6 +303,7 @@
       api.closedTradesPage({
         since: sinceDays(days),
         includePaper: sel.some(isPaperBook),
+        includeProp: sel.includes("prop"),
         limit: RECENT_BATCH,
         offset: recentClosedOffset,
       }),
@@ -375,6 +377,14 @@
   // The journal read is the newest PROP_FILLS_LIMIT fills; if it came back full,
   // older closes inside the window may not have been read — say so.
   const propReadFull = $derived((propFillsRaw?.length ?? 0) >= PROP_FILLS_LIMIT);
+  // ONE newest-first list: the paged live rows + the prop-journal fallback rows (when Prop is ticked).
+  const closedShown = $derived(
+    mergeClosedRows(
+      recentClosedRows,
+      closedBooks.includes("prop") ? propClosedRows.map((f) => fillToClosedTrade(f, fillClosedAt(f))) : [],
+      recentClosedHasMore,
+    ),
+  );
 
   // Reset to the first batch whenever the book filter or days-back changes.
   $effect(() => {
@@ -603,56 +613,16 @@
         <label class="chk"><input type="checkbox" checked={closedBooks.includes(b)} onchange={() => toggleClosedBook(b)} /> {FUNDING_LABEL[b]}</label>
       {/each}
     </div>
-    {#if closedBooks.includes("prop")}
-      <div class="subh">Prop <span class="muted small">· from the prop journal (P&amp;L provenance per row; never blended with the other books)</span></div>
-      {#if propClosedErr}
-        <div class="err pad small">Couldn't load prop closed trades: <span class="mono">{propClosedErr}</span></div>
-      {:else if propFillsRaw == null}
-        <div class="muted pad small">Loading…</div>
-      {:else if propClosedRows.length === 0}
-        <div class="muted pad small">No prop trades closed in the last {days}d{propReadFull ? ` (only the newest ${PROP_FILLS_LIMIT} journal fills were read)` : ""}.</div>
-      {:else}
-        <div class="scroll">
-          <table>
-            <thead><tr><th>Symbol</th><th>Dir</th><th>Account</th><th class="r">P&amp;L</th><th>Provenance</th><th>Closed</th></tr></thead>
-            <tbody>
-              {#each propClosedRows.slice(0, propShown) as f, i (f.id ?? i)}
-                {@const prov = fillProvenance(f)}
-                {@const pk = `prop:${f.id ?? i}`}
-                <tr class="click" class:openrow={openClosed.has(pk)} onclick={() => toggleClosed(pk)} tabindex="0" role="button" aria-expanded={openClosed.has(pk)}
-                  onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleClosed(pk); } }}>
-                  <td class="sym">{openClosed.has(pk) ? "▾" : "▸"} {f.symbol ?? DASH}</td>
-                  <td class={/^(s|short)/i.test(String(f.direction ?? "")) ? "neg" : "pos"}>{String(f.direction ?? DASH).toUpperCase()}</td>
-                  <td class="muted">{f.account_id ?? DASH}</td>
-                  <td class="r mono {prov === 'MEASURED' ? signClass(f.pnl) : 'muted'}">{f.pnl == null ? DASH : money(f.pnl, { sign: true })}</td>
-                  <td class="muted small">{prov === "UNKNOWN" ? DASH : prov}</td>
-                  <td class="muted">{agoFromIso(fillClosedAt(f))}</td>
-                </tr>
-                {#if openClosed.has(pk)}
-                  <tr class="cardrow"><td colspan="6">{#if typeof f.id === "number"}<ClosedTradeCard t={{ id: f.id, symbol: f.symbol, direction: f.direction, qty: f.qty, entryPrice: f.entry_price, exitPrice: f.exit_price, pnl: f.pnl, openedAt: f.opened_at, closedAt: fillClosedAt(f), account: f.account_id, closeReason: f.reason, pnlProvenance: prov } as any} propFillId={f.id} />{:else}<div class="muted small">No fill id on this row, so there is no snapshot to look up.</div>{/if}</td></tr>
-                {/if}
-              {/each}
-            </tbody>
-          </table>
-        </div>
-        {#if propClosedRows.length > propShown}
-          <button class="more" onclick={() => (propShown += PROP_BATCH)}>Show more ({propClosedRows.length - propShown} more)</button>
-        {/if}
-        <div class="muted pad small">
-          {propClosedRows.length} prop close(s) in the last {days}d{propReadFull ? ` · only the newest ${PROP_FILLS_LIMIT} journal fills were read, so older closes in this window may be missing` : ""} · click a row for its trade card.
-        </div>
-      {/if}
-      {#if closedBooks.some((b) => b !== "prop")}<div class="subh">Other books</div>{/if}
+    {#if closedBooks.includes("prop") && propClosedErr}
+      <div class="muted pad small">Couldn't read the prop journal ({propClosedErr}) — prop rows may be missing from this list.</div>
     {/if}
     {#if recentClosedError}
       <div class="err pad">Couldn't load closed trades: <span class="mono">{recentClosedError}</span></div>
     {:else if closedBooks.length === 0}
       <div class="muted pad">Tick at least one book above.</div>
-    {:else if !closedBooks.some((b) => b !== "prop")}
-      <!-- only Prop ticked: the prop sub-list above is the whole answer -->
     {:else if recentClosedLoading}
       <div class="muted pad">Loading…</div>
-    {:else if recentClosedRows.length === 0}
+    {:else if closedShown.length === 0}
       <div class="muted pad">No closed trades in this window.</div>
     {:else}
       <div class="scroll">
@@ -663,20 +633,20 @@
             </tr>
           </thead>
           <tbody>
-            {#each recentClosedRows as t (rowKey(t))}
+            {#each closedShown as t (rowKey(t))}
               {@const ck = rowKey(t)}
               <tr class="click" class:openrow={openClosed.has(ck)} onclick={() => toggleClosed(ck)} tabindex="0" role="button" aria-expanded={openClosed.has(ck)}
                 onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleClosed(ck); } }}>
                 <td class="sym">{openClosed.has(ck) ? "▾" : "▸"} {t.symbol}</td>
                 <td class={dirLabel(t) === "SHORT" ? "neg" : "pos"}>{dirLabel(t)}</td>
                 <td class="muted">{t.strategy ?? DASH}</td>
-                <td class="muted">{t.account ?? DASH}</td>
-                <td class="r mono {signClass(t.pnl)}">{money(t.pnl, { sign: true })}</td>
+                <td class="muted">{t.account ?? DASH}{#if t.accountClass === "prop"} <span class="pbadge">prop</span>{/if}</td>
+                <td class="r mono {t.accountClass === "prop" && t.pnlProvenance !== "measured" ? "muted" : signClass(t.pnl)}" title={t.pnlProvenance ? `P&L ${t.pnlProvenance}` : undefined}>{money(t.pnl, { sign: true })}</td>
                 <td class="muted" title={closeReasonView(t).raw ?? undefined}>{closeReasonView(t).label ?? DASH}</td>
                 <td class="muted">{agoFromIso(t.closedAt)}</td>
               </tr>
               {#if openClosed.has(ck)}
-                <tr class="cardrow"><td colspan="7"><ClosedTradeCard {t} /></td></tr>
+                <tr class="cardrow"><td colspan="7"><ClosedTradeCard {t} propFillId={propFillIdOf(t)} /></td></tr>
               {/if}
             {/each}
           </tbody>
@@ -702,6 +672,7 @@
 </section>
 
 <style>
+  .pbadge { font-size: 10px; border: 1px solid var(--border); border-radius: 999px; padding: 0 6px; color: var(--muted); }
   tr.click { cursor: pointer; }
   tr.click:hover, tr.openrow { background: var(--panel-2); }
   tr.cardrow > td { padding: 0; white-space: normal; }
