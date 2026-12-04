@@ -9,6 +9,7 @@
   import News from "./routes/News.svelte";
   import Reports from "./routes/Reports.svelte";
   import OrderPackages from "./routes/OrderPackages.svelte";
+  import DeskDecisions from "./routes/DeskDecisions.svelte";
   import Insights from "./routes/Insights.svelte";
   import Roadmap from "./routes/Roadmap.svelte";
   import Segmented from "./components/Segmented.svelte";
@@ -126,6 +127,7 @@
     Trades,
     Signals,
     "Order Packages": OrderPackages,
+    "Desk decisions": DeskDecisions,
     Insights,
     Prop,
     Health,
