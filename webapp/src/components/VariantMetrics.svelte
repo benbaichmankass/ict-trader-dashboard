@@ -36,7 +36,7 @@
       <table>
         <thead><tr><th>Variant</th><th>Stage</th><th>Registered</th>{#each cols as c (c)}<th class="r">{c}</th>{/each}</tr></thead>
         <tbody>
-          {#each rows as { v, r } (v.model_id)}
+          {#each rows as { v, r }, i (`${v.model_id}#${i}`)}
             <tr>
               <td><span>{v.display_name ?? v.model_id}</span> <span class="mono muted">{v.model_id}</span></td>
               <td>{v.status ?? DASH}</td>

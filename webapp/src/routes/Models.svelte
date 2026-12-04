@@ -126,7 +126,7 @@
   {:else}
     <div class="viewtog"><Segmented options={[{ value: "cards", label: "Cards" }, { value: "table", label: "Table" }]} bind:value={view} /></div>
     {#if view === "table"}
-      <ModelsTable {models} stageOf={stage} />
+      <ModelsTable {models} stageOf={stage} descOf={desc} />
     {:else}
     {#if bySlot}
       {#each slotKeys(bySlot) as sk (sk)}
@@ -146,7 +146,7 @@
                     <span class="stage {chipClass(card.status)}">{card.status}</span>
                   </div>
                   <div class="mbody">
-                    {#each card.variants as v (v.model_id)}
+                    {#each card.variants as v, vi (`${v.model_id}#${vi}`)}
                       {@const row = byId(v.model_id)}
                       <div class="variant">
                         <span class="dot {chipClass(v.status)}"></span>

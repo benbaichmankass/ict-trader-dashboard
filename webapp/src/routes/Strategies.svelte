@@ -192,8 +192,19 @@
               <td class="r mono {signClass(r.avgPnl)}">{r.trades ? money(r.avgPnl, { sign: true }) : DASH}</td>
               <td class="muted small">{exitMix(r.exitReasons)}</td>
             </tr>
-            {#if open === r.name && r.how}
-              <tr><td></td><td colspan="11" class="how muted">{r.how}</td></tr>
+            {#if open === r.name}
+              <tr>
+                <td></td>
+                <td colspan="11" class="how">
+                  {#if r.how}<div class="muted">{r.how}</div>{/if}
+                  <div class="kv small"><span class="muted">Status</span> {r.status ?? DASH}{r.statusReadState ? ` (${r.statusReadState})` : ""} · <span class="muted">Running</span> {r.running ? "yes" : "no"} · <span class="muted">Loaded</span> {r.loaded ? "yes" : "no"}</div>
+                  <div class="kv small"><span class="muted">Timeframe</span> {r.timeframe ?? DASH} · <span class="muted">Execution</span> {r.execution ?? DASH}</div>
+                  <div class="kv small"><span class="muted">Symbols</span> {r.symbols.length ? r.symbols.join(", ") : DASH}</div>
+                  <div class="kv small"><span class="muted">Accounts</span> {r.accounts.length ? r.accounts.join(", ") : DASH} · <span class="muted">Books</span> {r.books.length ? r.books.join(", ") : DASH}</div>
+                  <div class="kv small"><span class="muted">Exits</span> {Object.keys(r.exitReasons).length ? Object.entries(r.exitReasons).map(([k, n]) => `${k} ${n}`).join(", ") : DASH}</div>
+                  {#if r.pnlTip}<div class="muted small">{r.pnlTip}</div>{/if}
+                </td>
+              </tr>
             {/if}
           {/each}
           {#if shown.length === 0}
@@ -225,6 +236,7 @@
   .sub { font-size: 12px; max-width: 320px; white-space: normal; }
   .small { font-size: 12px; }
   .how { font-size: 12px; white-space: normal; }
+  .how .kv { margin-top: 3px; }
   .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
   .badge.production { color: var(--pos); border-color: var(--pos); }
   .badge.testing { color: var(--accent); border-color: var(--accent); }
