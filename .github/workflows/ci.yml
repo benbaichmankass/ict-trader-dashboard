@@ -234,6 +234,21 @@ jobs:
       - name: uPnL resolution contract
         run: node webapp/tests/upnl.mjs
 
+  webapp-prop-rows:
+    # Prop + live in one Overview list: de-duplicated by id, newest first, paging-safe, null stays null.
+    # Zero dependencies.
+    name: webapp-prop-rows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prove the checker can fail
+        run: node webapp/tests/prop-rows.mjs --self-test
+      - name: Prop + live merge contract
+        run: node webapp/tests/prop-rows.mjs
+
   webapp-chart-frame:
     # Open-trade chart framing (operator rule 2026-11-15): x = trade open -> current bar,
     # y = first SL -> farthest TP, +5% each side. The card once opened on two huge bars
