@@ -20,22 +20,18 @@
     paper_portfolio: "Paper portfolio",
     paper_testing: "Paper testing",
   };
-  const WINDOWS = [
-    { value: "7d", label: "7d" },
-    { value: "30d", label: "30d" },
-    { value: "90d", label: "90d" },
-    { value: "all", label: "All" },
-  ];
+  // Page book (FundingBook) → the route's category key.
+  const CAT_OF_BOOK: Record<string, string> = { real: "live", prop: "prop", paper_portfolio: "paper_portfolio", paper_testing: "paper_testing" };
   const ASSET_CLASSES = ["", "crypto", "equity", "index", "commodity", "fx"];
 
   // The table follows the page's start/end (bot #25241: exact inclusive UTC days,
   // echoed back). The P&L series route takes a window only, so `win` drives the
   // chart — and the table too when no range is passed.
-  let { start = null, end = null }: { start?: string | null; end?: string | null } = $props();
-  let win = $state("30d");
+  let { start = null, end = null, book = "real" }: { start?: string | null; end?: string | null; book?: string } = $props();
+  // The page always passes start/end; this window is only the fallback when it does not.
+  const win = "30d";
   let measuredOnly = $state(true);
   let unit = $state<"pct" | "usd">("pct");
-  let picked = $state<Record<string, boolean>>({ live: true, prop: true, paper_portfolio: true, paper_testing: true });
   let assetClass = $state("");
   let strategy = $state("");
   let symbol = $state("");
@@ -90,7 +86,9 @@
       seriesErr = e instanceof Error ? e.message : String(e);
     }
   }
-  const selected = $derived(Object.keys(picked).filter((k) => picked[k]));
+  // The page-level book picks the one category the table highlights and the chart draws.
+  const catKey = $derived(CAT_OF_BOOK[book] ?? "live");
+  const selected = $derived([catKey]);
   $effect(() => { loadCats(win, start, end); });
   $effect(() => { loadSeries(win, start, end, measuredOnly, selected, assetClass, applied); });
 
@@ -125,7 +123,7 @@
 
 {#snippet catRow(r: any, isTotal: boolean)}
             <tr class:total={isTotal} title={(r.accounts ?? []).length ? `accounts: ${(r.accounts ?? []).join(", ")}` : "no accounts in this category"}>
-              <td class="sym">{isTotal ? (r.label ?? "Total") : (CAT_LABEL[r.category] ?? r.category)}{#if r.read_state && r.read_state !== "measured"} <span class="muted small">({r.read_state})</span>{/if}</td>
+              <td class="sym">{isTotal ? `${r.label ?? "Total"} · all four books` : (CAT_LABEL[r.category] ?? r.category)}{#if r.read_state && r.read_state !== "measured"} <span class="muted small">({r.read_state})</span>{/if}</td>
               <td class="r mono">{num(r.n_closed)}</td>
               <td class="r mono {signClass(pnlHead(r))}">{money(pnlHead(r), { sign: true })}</td>
               <td class="r mono" title={capTitle(r)}>{money(r.start_capital_usd)}{#if r.capital_read_state === "first_after_start"} <span class="badge" title={`read after the window start${r.capital_as_of ? `, at ${r.capital_as_of}` : ""}`}>after start</span>{/if}</td>
@@ -149,8 +147,7 @@
 <div class="panel card">
   <div class="top">
     <div class="ph">By category</div>
-    {#if start && end}<span class="muted small">{start} → {end} (the page's dates; table and chart)</span>{/if}
-    <Segmented options={WINDOWS} bind:value={win} />
+    {#if start && end}<span class="muted small">{start} → {end} (the page's dates and book; table and chart)</span>{/if}
     <label class="tog"><input type="checkbox" bind:checked={measuredOnly} /> Measured only</label>
   </div>
 
@@ -183,7 +180,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each cats.categories ?? [] as r (r.category)}
+          {#each (cats.categories ?? []).filter((c) => c.category === catKey) as r (r.category)}
             {@render catRow(r, false)}
           {/each}
         </tbody>
@@ -211,9 +208,6 @@
   <div class="sub">
     <div class="ph2">Cumulative P&L</div>
     <div class="filters">
-      {#each Object.keys(CAT_LABEL) as c (c)}
-        <label class="tog"><input type="checkbox" bind:checked={picked[c]} /> {CAT_LABEL[c]}</label>
-      {/each}
       <select bind:value={assetClass} aria-label="Asset class">
         {#each ASSET_CLASSES as a (a)}<option value={a}>{a || "All asset classes"}</option>{/each}
       </select>
