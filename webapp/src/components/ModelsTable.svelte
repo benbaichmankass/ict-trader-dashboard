@@ -6,9 +6,12 @@
   // Headline metric: the first of HEADLINE present on the row, with its
   // population (`n_eval`) on hover; no metric → "—". Drift is not on the
   // registry rows, so it is not a column here (it would need /shadow/drift).
-  import { DASH } from "../lib/format";
+  import { DASH, num } from "../lib/format";
+  import ModelHistory from "./ModelHistory.svelte";
 
-  let { models = [], stageOf }: { models?: any[]; stageOf: (m: any) => string } = $props();
+  let { models = [], stageOf, descOf = () => "" }: { models?: any[]; stageOf: (m: any) => string; descOf?: (m: any) => string } = $props();
+  // Row click opens the same detail the card view shows (description, metrics, dataset, history).
+  let openRow = $state<string | null>(null);
 
   const HEADLINE = ["auc", "roc_auc", "macro_f1", "ic", "rank_ic", "sharpe", "accuracy", "r2", "brier", "logloss"];
   type Key = "name" | "slot" | "stage" | "bucket" | "created" | "metric";
@@ -72,7 +75,8 @@
     <tbody>
       {#each rows as m, i (String(m.model_id ?? "") + i)}
         {@const h = headline(m)}
-        <tr>
+        {@const rid = String(m.model_id ?? "") + i}
+        <tr class="row" onclick={() => (openRow = openRow === rid ? null : rid)} aria-expanded={openRow === rid}>
           <td><div class="nm">{m.display_name ?? DASH}</div><div class="muted mono small">{m.model_id ?? DASH}</div></td>
           <td class="mono">{m.slot ?? DASH}</td>
           <td class="muted">{m.breed ?? DASH}{m.model_family ? ` · ${m.model_family}` : ""}</td>
@@ -82,6 +86,24 @@
           <td class="muted mono small">{m.created_at ? String(m.created_at).slice(0, 10) : DASH}</td>
           <td class="r mono" title={h ? `${h.k} over n_eval ${h.n ?? DASH}` : "no headline metric on this row"}>{h ? `${h.k} ${h.v.toFixed(3)}` : DASH}</td>
         </tr>
+        {#if openRow === rid}
+          <tr class="detail"><td colspan="8">
+            <div class="mbody">
+              {#if descOf(m)}<div class="desc">{descOf(m)}</div>{/if}
+              {#if m.metrics}
+                <div class="metrics">
+                  {#each Object.entries(m.metrics) as [k, v] (k)}
+                    <span class="met"><span class="muted">{k}</span> {typeof v === "number" ? num(v as number, 3) : String(v)}</span>
+                  {/each}
+                </div>
+              {/if}
+              {#if m.manifest?.dataset}
+                <div class="muted small">dataset: {m.manifest.dataset.family ?? DASH} · {m.manifest.dataset.symbol_scope ?? DASH} · {m.manifest.dataset.timeframe ?? DASH}</div>
+              {/if}
+              <ModelHistory row={m} />
+            </div>
+          </td></tr>
+        {/if}
       {/each}
     </tbody>
   </table>
@@ -97,4 +119,10 @@
   .r { text-align: right; white-space: nowrap; }
   .nm { font-weight: 600; }
   .small { font-size: 11px; }
+  tr.row { cursor: pointer; }
+  tr.detail td { padding: 4px 12px 14px; }
+  .mbody { display: flex; flex-direction: column; gap: 8px; white-space: normal; }
+  .desc { font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
+  .metrics { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12.5px; }
+  .met .muted { margin-right: 4px; }
 </style>
