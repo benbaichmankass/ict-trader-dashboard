@@ -489,6 +489,66 @@
 
   <ExecSummary {stats} {perf} {positions} {balances} {config} {strategies} {funding} {win} {days} {propOverview} {testingPerf} onpick={(b) => (funding = b)} />
 
+  <div class="panel positions">
+    <div class="ph">Last closed trades · last {days}d</div>
+    <div class="chkrow" role="group" aria-label="Books to show">
+      {#each FUNDING_BOOKS as b (b)}
+        <label class="chk"><input type="checkbox" checked={closedBooks.includes(b)} onchange={() => toggleClosedBook(b)} /> {FUNDING_LABEL[b]}</label>
+      {/each}
+    </div>
+    {#if closedBooks.includes("prop") && propClosedErr}
+      <div class="muted pad small">Couldn't read the prop journal ({propClosedErr}) — prop rows may be missing from this list.</div>
+    {/if}
+    {#if recentClosedError}
+      <div class="err pad">Couldn't load closed trades: <span class="mono">{recentClosedError}</span></div>
+    {:else if closedBooks.length === 0}
+      <div class="muted pad">Tick at least one book above.</div>
+    {:else if recentClosedLoading}
+      <div class="muted pad">Loading…</div>
+    {:else if closedShown.length === 0}
+      <div class="muted pad">No closed trades in this window.</div>
+    {:else}
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Symbol</th><th>Closed</th><th>Dir</th><th class="hide-sm">Strategy</th><th class="hide-sm">Account</th><th class="r">P&L</th><th>Closed by</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each closedShown as t (rowKey(t))}
+              {@const ck = rowKey(t)}
+              <tr class="click" class:openrow={openClosed.has(ck)} onclick={() => toggleClosed(ck)} tabindex="0" role="button" aria-expanded={openClosed.has(ck)}
+                onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleClosed(ck); } }}>
+                <td class="sym">{openClosed.has(ck) ? "▾" : "▸"} {t.symbol}{#if t.accountClass === "prop"} <span class="pbadge">prop</span>{/if}</td>
+                <td class="muted when">{agoFromIso(t.closedAt)}</td>
+                <td class={dirLabel(t) === "SHORT" ? "neg" : "pos"}>{dirLabel(t)}</td>
+                <td class="muted hide-sm">{t.strategy ?? DASH}</td>
+                <td class="muted hide-sm">{t.account ?? DASH}</td>
+                <td class="r mono {t.accountClass === "prop" && t.pnlProvenance !== "measured" ? "muted" : signClass(t.pnl)}" title={t.pnlProvenance ? `P&L ${t.pnlProvenance}` : undefined}>{money(t.pnl, { sign: true })}</td>
+                <td class="muted why" title={closeReasonView(t).raw ?? undefined}>{closeReasonView(t).label ?? DASH}</td>
+              </tr>
+              {#if openClosed.has(ck)}
+                <tr class="cardrow"><td colspan="7"><ClosedTradeCard {t} propFillId={propFillIdOf(t)} /></td></tr>
+              {/if}
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      {#if recentClosedHasMore}
+        <button class="more" onclick={loadMoreRecentClosed} disabled={recentClosedLoadingMore}>
+          {recentClosedLoadingMore ? "Loading…" : "Load more"}
+        </button>
+      {:else}
+        <div class="muted pad small">No more trades.</div>
+      {/if}
+      <button class="more" onclick={() => gotoDetail("Performance", "Performance")}>See all closed trades →</button>
+    {/if}
+  </div>
+
+  <!-- Last 24 h of desk sessions: rows open into cards (operator 2026-12-04). -->
+  <DeskSessions />
+
   <!-- Pending trades: approved desk / macro limits not yet filled (operator 2026-12-04). -->
   <DeskPending />
 
@@ -584,9 +644,6 @@
     </div>
   </div>
 
-  <!-- Last 24 h of desk sessions: rows open into cards (operator 2026-12-04). -->
-  <DeskSessions />
-
   <!-- UI-REDESIGN-2026-11 decision: news is ONE LINE — the latest news-layer
        decision's sentiment + one headline. Absent → "—". -->
   <div class="newsbar panel">
@@ -606,63 +663,6 @@
     {/if}
   </div>
 
-  <div class="panel positions">
-    <div class="ph">Last closed trades · last {days}d</div>
-    <div class="chkrow" role="group" aria-label="Books to show">
-      {#each FUNDING_BOOKS as b (b)}
-        <label class="chk"><input type="checkbox" checked={closedBooks.includes(b)} onchange={() => toggleClosedBook(b)} /> {FUNDING_LABEL[b]}</label>
-      {/each}
-    </div>
-    {#if closedBooks.includes("prop") && propClosedErr}
-      <div class="muted pad small">Couldn't read the prop journal ({propClosedErr}) — prop rows may be missing from this list.</div>
-    {/if}
-    {#if recentClosedError}
-      <div class="err pad">Couldn't load closed trades: <span class="mono">{recentClosedError}</span></div>
-    {:else if closedBooks.length === 0}
-      <div class="muted pad">Tick at least one book above.</div>
-    {:else if recentClosedLoading}
-      <div class="muted pad">Loading…</div>
-    {:else if closedShown.length === 0}
-      <div class="muted pad">No closed trades in this window.</div>
-    {:else}
-      <div class="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Symbol</th><th>Dir</th><th>Strategy</th><th>Account</th><th class="r">P&L</th><th>Closed by</th><th>Closed</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each closedShown as t (rowKey(t))}
-              {@const ck = rowKey(t)}
-              <tr class="click" class:openrow={openClosed.has(ck)} onclick={() => toggleClosed(ck)} tabindex="0" role="button" aria-expanded={openClosed.has(ck)}
-                onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleClosed(ck); } }}>
-                <td class="sym">{openClosed.has(ck) ? "▾" : "▸"} {t.symbol}</td>
-                <td class={dirLabel(t) === "SHORT" ? "neg" : "pos"}>{dirLabel(t)}</td>
-                <td class="muted">{t.strategy ?? DASH}</td>
-                <td class="muted">{t.account ?? DASH}{#if t.accountClass === "prop"} <span class="pbadge">prop</span>{/if}</td>
-                <td class="r mono {t.accountClass === "prop" && t.pnlProvenance !== "measured" ? "muted" : signClass(t.pnl)}" title={t.pnlProvenance ? `P&L ${t.pnlProvenance}` : undefined}>{money(t.pnl, { sign: true })}</td>
-                <td class="muted" title={closeReasonView(t).raw ?? undefined}>{closeReasonView(t).label ?? DASH}</td>
-                <td class="muted">{agoFromIso(t.closedAt)}</td>
-              </tr>
-              {#if openClosed.has(ck)}
-                <tr class="cardrow"><td colspan="7"><ClosedTradeCard {t} propFillId={propFillIdOf(t)} /></td></tr>
-              {/if}
-            {/each}
-          </tbody>
-        </table>
-      </div>
-      {#if recentClosedHasMore}
-        <button class="more" onclick={loadMoreRecentClosed} disabled={recentClosedLoadingMore}>
-          {recentClosedLoadingMore ? "Loading…" : "Load more"}
-        </button>
-      {:else}
-        <div class="muted pad small">No more trades.</div>
-      {/if}
-      <button class="more" onclick={() => gotoDetail("Performance", "Performance")}>See all closed trades →</button>
-    {/if}
-  </div>
-
   {#if pnlPoints.length > 1}
     <div class="panel spark">
       <div class="ph">30-day realised P&amp;L (cumulative) · real money</div>
@@ -673,6 +673,11 @@
 
 <style>
   .pbadge { font-size: 10px; border: 1px solid var(--border); border-radius: 999px; padding: 0 6px; color: var(--muted); }
+  /* Closed-trades table: "Closed … ago" sits next to the symbol; the long close-reason text is the LAST column and wraps instead of widening the table. */
+  td.when { white-space: nowrap; }
+  /* Phone: strategy and account drop out of the closed table (both are in the expanded card) so Symbol · Closed · Dir · P&L fit. */
+  @media (max-width: 760px) { .positions .hide-sm { display: none; } }
+  td.why { white-space: normal; min-width: 11rem; max-width: 18rem; }
   tr.click { cursor: pointer; }
   tr.click:hover, tr.openrow { background: var(--panel-2); }
   tr.cardrow > td { padding: 0; white-space: normal; }
