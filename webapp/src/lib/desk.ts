@@ -199,3 +199,20 @@ export function implementedSummary(rows: DeskRow[]): string {
   const parts = [yes ? `${yes} implemented` : "", no ? `${no} not implemented` : "", unk ? `${unk} unknown` : ""].filter(Boolean);
   return parts.join(" · ");
 }
+
+/** Overview desk-sessions paging (operator 2026-12-04): rows shown per page, and how far a refetch may grow. */
+export const SESSION_PAGE = 15;
+export const DESK_LIMIT_STEP = 200;
+export const DESK_LIMIT_MAX = 1000; // the bot's own cap on /desk/decisions `limit`
+
+/** Is there anything more to load? More sessions already read, or a read that hit its row limit (older rows may exist). */
+export function deskHasMore(shown: number, sessionCount: number, rowCount: number, limit: number): boolean {
+  return sessionCount > shown || (rowCount >= limit && limit < DESK_LIMIT_MAX);
+}
+
+/** "Load more": reveal the next page; if that runs past what was read and the read was truncated, ask for a bigger limit. */
+export function deskNextPage(shown: number, sessionCount: number, rowCount: number, limit: number): { shown: number; limit: number } {
+  const next = shown + SESSION_PAGE;
+  const grow = next > sessionCount && rowCount >= limit && limit < DESK_LIMIT_MAX;
+  return { shown: next, limit: grow ? Math.min(DESK_LIMIT_MAX, limit + DESK_LIMIT_STEP) : limit };
+}
