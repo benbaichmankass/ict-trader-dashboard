@@ -219,6 +219,21 @@ jobs:
       - name: Book classification contract
         run: node webapp/tests/funding-books.mjs
 
+  webapp-upnl:
+    # Open-trade uPnL: one value per row, source labelled, "-" only when truly unread
+    # (the Overview once showed a payload null AND a browser estimate in one cell). Zero dependencies.
+    name: webapp-upnl
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prove the checker can fail
+        run: node webapp/tests/upnl.mjs --self-test
+      - name: uPnL resolution contract
+        run: node webapp/tests/upnl.mjs
+
   webapp-chart-frame:
     # Open-trade chart framing (operator rule 2026-11-15): x = trade open -> current bar,
     # y = first SL -> farthest TP, +5% each side. The card once opened on two huge bars

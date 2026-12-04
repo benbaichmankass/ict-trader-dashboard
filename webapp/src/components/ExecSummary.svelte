@@ -2,6 +2,7 @@
   import type { BotStats, Performance, Position } from "../lib/api";
   import { money, pct, num, signClass, agoFromIso, DASH } from "../lib/format";
   import { acquireTicker, bybitLast, isBybitLinear, liveUpnl } from "../lib/bybitStream";
+  import { upnlView, upnlTotal, upnlCaption, type UpnlView } from "../lib/upnl";
   import TradeCard from "./TradeCard.svelte";
   let scrollW = $state(0); // visible width of the open-trades scroll area (pins the trade card to it)
   import { accountBooks, bookOfRow, FUNDING_BOOKS, FUNDING_LABEL, type FundingBook } from "../lib/funding";
@@ -77,6 +78,11 @@
     const rels = cryptoSyms ? cryptoSyms.split(",").map((s) => acquireTicker(s)).filter((r): r is () => void => !!r) : [];
     return () => { for (const r of rels) r(); };
   });
+  // ONE uPnL value per row (lib/upnl.ts): the payload's figure, else the labelled browser mark
+  // estimate for a crypto row, else "—" with the reason. Rows and totals use the same resolution.
+  function viewOf(p: any, marks: Record<string, number>): UpnlView {
+    return upnlView(p, p?.symbol && isBybitLinear(p.symbol) ? liveUpnl(p, marks[p.symbol]) : null);
+  }
   const openUpnl = $derived.by(() => {
     // Prop: the bot's BOOK figure, never a client sum of whichever trades happen to carry one. The measured
     // total first; else the total including labelled mark estimates (shown as "est."); else "—".
@@ -93,9 +99,8 @@
       return pk ? { sum: ps, known: pk, est: pe, partial: `${pk} of ${segOpen.length} trades` }
                 : { sum: null, known: 0, est: false, partial: null };
     }
-    let sum = 0, known = 0;
-    for (const p of segOpen) if (typeof p.unrealizedPnl === "number") { sum += p.unrealizedPnl; known++; }
-    return { sum: known ? sum : null, known, est: false, partial: null };
+    const t = upnlTotal(segOpen.map((p) => viewOf(p, $bybitLast)));
+    return { sum: t.sum, known: t.read, est: t.estimated > 0, partial: upnlCaption(t) };
   });
 
   // Windowed realized P&L / win rate / profit factor for the segment. "Paper"
@@ -149,9 +154,8 @@
   const glance = $derived(
     FUNDING_BOOKS.map((b) => {
       const rows = b === "prop" ? propOpen : positions.filter((p) => bookOfRow(p, books) === b);
-      let sum = 0, known = 0;
-      for (const p of rows) if (typeof p.unrealizedPnl === "number") { sum += p.unrealizedPnl; known++; }
-      return { book: b, open: rows.length, upnl: known ? sum : null };
+      const t = upnlTotal(rows.map((p) => viewOf(p, $bybitLast)));
+      return { book: b, open: rows.length, upnl: t.sum, cap: upnlCaption(t) };
     }),
   );
 
@@ -201,7 +205,7 @@
         onclick={() => onpick?.(g.book)}>
         <span class="bn">{FUNDING_LABEL[g.book]}{g.book === funding ? " ✓" : ""}</span>
         <span class="bv">{g.book === "prop" && !propOverview?.present ? DASH : num(g.open)} open</span>
-        <span class="bu {signClass(g.upnl)}">{g.upnl == null ? DASH : money(g.upnl, { sign: true })}</span>
+        <span class="bu {signClass(g.upnl)}" title={g.cap ?? "every open trade read"}>{g.upnl == null ? DASH : money(g.upnl, { sign: true })}</span>
       </button>
     {/each}
   </div>
@@ -227,7 +231,7 @@
     <div class="metric">
       <div class="k">Unrealized P&L</div>
       <div class="v {signClass(openUpnl.sum)}">{openUpnl.sum == null ? DASH : money(openUpnl.sum, { sign: true })}{#if openUpnl.est}<span class="est" title="Includes mark estimates: (Bybit mark − entry) × qty, not a venue figure"> est.</span>{/if}</div>
-      {#if openUpnl.partial}<div class="d est" title="Some trades carry no uPnL figure yet; this sums only the ones that do">partial · {openUpnl.partial}</div>{/if}
+      {#if openUpnl.partial}<div class="d est" title="Sums only the trades with a figure; estimates are browser/bot marks, not venue figures">{openUpnl.partial}</div>{/if}
       {#if unrealPct}<div class="d {signClass(openUpnl.sum)}">{openUpnl.sum != null && openUpnl.sum >= 0 ? "+" : ""}{unrealPct}</div>{/if}
     </div>
     <div class="metric"><div class="k">Win rate · {winLabel}</div><div class="v">{winRate == null ? DASH : pct(winRate)}</div></div>
@@ -282,24 +286,25 @@
     {:else}
       <div class="scroll" bind:clientWidth={scrollW}>
         <table>
-          <thead><tr><th>Symbol</th><th>Side</th><th class="r">Qty</th><th class="r">Entry</th><th class="r">SL</th><th class="r">TP</th><th>Strategy</th><th>Account</th><th class="r">uPnL</th><th>Age</th></tr></thead>
+          <thead><tr><th>Symbol</th><th>Side</th><th class="r hide-sm">Qty</th><th class="r hide-sm">Entry</th><th class="r hide-sm">SL</th><th class="r hide-sm">TP</th><th>Strategy</th><th class="hide-sm">Account</th><th class="r">uPnL</th><th class="hide-sm">Age</th></tr></thead>
           <tbody>
             {#each segOpen as p, i (p.id ?? i)}
               {@const k = String(p.id ?? i)}
+              {@const uv = viewOf(p, $bybitLast)}
               <tr class="click" class:openrow={openCards.has(k)} onclick={() => toggleCard(k)}
                 tabindex="0" role="button" aria-expanded={openCards.has(k)}
                 onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleCard(k); } }}>
                 <td class="sym">{openCards.has(k) ? "▾" : "▸"} {p.symbol ?? DASH}</td>
                 <td class={String(p.side).toLowerCase() === "sell" ? "neg" : "pos"}>{(p.side ?? DASH).toString().toUpperCase()}</td>
-                <td class="r mono">{p.qty ?? DASH}</td>
-                <td class="r mono">{money(p.entryPrice)}</td>
+                <td class="r mono hide-sm">{p.qty ?? DASH}</td>
+                <td class="r mono hide-sm">{money(p.entryPrice)}</td>
                 <!-- a 0 level is "no bracket set" on the venue → "—" (same rule as TradeCard) -->
-                <td class="r mono">{p.stopLoss ? money(p.stopLoss) : DASH}</td>
-                <td class="r mono">{p.takeProfit ? money(p.takeProfit) : DASH}</td>
-                <td class="muted">{p.pattern ?? DASH}</td>
-                <td class="muted">{p.account ?? DASH}</td>
-                <td class="r mono {signClass(p.unrealizedPnl)}">{p.unrealizedPnl == null ? DASH : money(p.unrealizedPnl, { sign: true })}{#if p.unrealizedPnl != null && (p as any).unrealizedPnlSource === "estimate"}<span class="est" title="Mark estimate: (Bybit mark − entry) × qty, not a venue figure"> est.</span>{/if}{#if p.symbol && isBybitLinear(p.symbol)}{@const lu = liveUpnl(p, $bybitLast[p.symbol])}<div class="live {signClass(lu)}" title="(Bybit last − entry) × qty, from Bybit's public tickers stream in this browser — not a venue figure">{lu == null ? DASH : money(lu, { sign: true })} <span class="est">live (Bybit last)</span></div>{/if}</td>
-                <td class="muted">{agoFromIso(p.openedAt)}</td>
+                <td class="r mono hide-sm">{p.stopLoss ? money(p.stopLoss) : DASH}</td>
+                <td class="r mono hide-sm">{p.takeProfit ? money(p.takeProfit) : DASH}</td>
+                <td class="muted strat">{p.pattern ?? DASH}</td>
+                <td class="muted hide-sm">{p.account ?? DASH}</td>
+                <td class="r mono {signClass(uv.value)}" title={uv.title}>{uv.value == null ? DASH : money(uv.value, { sign: true })}<div class="est ulabel">{uv.label}</div></td>
+                <td class="muted hide-sm">{agoFromIso(p.openedAt)}</td>
               </tr>
               {#if openCards.has(k)}
                 <tr class="cardrow"><td colspan="10"><div class="cardpin" style:width={scrollW ? `${scrollW}px` : null}><TradeCard {p} /></div></td></tr>
@@ -329,6 +334,15 @@
   .bu.pos { color: var(--pos); } .bu.neg { color: var(--neg); }
   .propnote { color: var(--muted); font-size: 12.5px; }
   .est { color: var(--muted); font-size: 11px; font-weight: 400; }
+  .ulabel { white-space: nowrap; }
+  /* Strategy names (e.g. claude_desk_macro) wrap on a phone instead of being cut by the scroll. */
+  /* Phone: the open-trades table drops its secondary columns (they are all in the expanded card) so strategy and uPnL stay on screen. */
+  @media (max-width: 760px) {
+    .hide-sm { display: none; }
+    .ot th, .ot td { padding: 6px 5px; }
+    .ulabel { white-space: normal; max-width: 8.5rem; margin-left: auto; line-height: 1.25; }
+  }
+  td.strat { white-space: normal; overflow-wrap: anywhere; min-width: 7.5rem; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .metric { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
   .k { color: var(--muted); font-size: 11.5px; margin-bottom: 4px; }
