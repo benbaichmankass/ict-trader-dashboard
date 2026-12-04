@@ -28,6 +28,8 @@ function run({ upnlView, upnlTotal, upnlCaption }) {
   eq("broker label", upnlView(alpaca, null).label, "broker");
   // A real 0 is data.
   eq("real 0 stays 0", upnlView({ unrealizedPnl: 0, unrealizedPnlSource: "broker" }, null).value, 0);
+  eq("markprice_local is an estimate (backend #31445), not 'other'", upnlView({ unrealizedPnl: -0.99, unrealizedPnlSource: "markprice_local", unrealizedPnlReadState: "timed_out" }, null).kind, "estimate");
+  eq("markprice_local payload wins over a browser mark (one value)", upnlView({ unrealizedPnl: -0.99, unrealizedPnlSource: "markprice_local" }, -5).value, -0.99);
   eq("estimate source", upnlView({ unrealizedPnl: 3, unrealizedPnlSource: "estimate" }, null).kind, "estimate");
   eq("unknown source is stated, not called broker", upnlView({ unrealizedPnl: 3, unrealizedPnlSource: "weird" }, null).kind, "other");
   eq("NaN mark is not a value", upnlView(bybitTimedOut, NaN).value, null);

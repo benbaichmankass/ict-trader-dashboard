@@ -36,7 +36,8 @@ export function upnlView(row: UpnlRowIn, liveMark: number | null | undefined): U
   const src = row.unrealizedPnlSource ?? null;
   if (isNum(row.unrealizedPnl)) {
     if (src === "broker") return { value: row.unrealizedPnl, kind: "broker", label: "broker", title: "Venue figure, read from the broker" };
-    if (src === "estimate") return { value: row.unrealizedPnl, kind: "estimate", label: "estimate", title: "Mark-price estimate from the bot, not a venue figure" };
+    // "markprice_local" = the bot's local mark estimate for a timed-out broker read (backend #31445); same meaning as "estimate".
+    if (src === "estimate" || src === "markprice_local") return { value: row.unrealizedPnl, kind: "estimate", label: "estimate", title: "Mark-price estimate from the bot, not a venue figure" };
     return { value: row.unrealizedPnl, kind: "other", label: src ?? "source not stated", title: "The bot's figure; it did not state a standard source" };
   }
   if (isNum(liveMark)) {
