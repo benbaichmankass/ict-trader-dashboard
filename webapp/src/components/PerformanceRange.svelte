@@ -18,9 +18,9 @@
   const today = () => new Date().toISOString().slice(0, 10);
   const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 
-  let book = $state<FundingBook>(normalizeFunding("real"));
-  // The range is bindable so the page can share it (the category table follows it).
-  let { start = $bindable(daysAgo(30)), end = $bindable(today()) }: { start?: string; end?: string } = $props();
+  // The range and the book are bindable so the page can share them (category table,
+  // P&L chart and trade log all follow these two).
+  let { start = $bindable(daysAgo(30)), end = $bindable(today()), book = $bindable<FundingBook>(normalizeFunding("real")) }: { start?: string; end?: string; book?: FundingBook } = $props();
 
   // The bot window that equals [start, end], or null.
   const win = $derived.by(() => {

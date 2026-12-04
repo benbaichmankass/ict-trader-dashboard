@@ -2,12 +2,20 @@
   import { onMount } from "svelte";
   import { api, type ClosedTrade } from "../lib/api";
   import { sinceFor, WINDOW_OPTIONS, FUNDING_OPTIONS } from "../lib/nav";
-  import { accountBooks, bookOfRow, isPaperBook, normalizeFunding, countUnassigned } from "../lib/funding";
+  import { accountBooks, bookOfRow, isPaperBook, normalizeFunding, countUnassigned, type FundingBook } from "../lib/funding";
   import ClosedTradeCard from "../components/ClosedTradeCard.svelte";
   import { money, num, pct, signClass, DASH, agoFromIso } from "../lib/format";
   import Segmented from "../components/Segmented.svelte";
 
-  let funding = $state(normalizeFunding("real"));
+  // Embedded in Performance, the page-level book + From/To drive this log and its own
+  // pills / window buttons are hidden. Standalone (no props) it keeps its own controls.
+  let { book = undefined, start = undefined, end = undefined }: { book?: FundingBook; start?: string; end?: string } = $props();
+  const embedded = $derived(book !== undefined);
+  let ownFunding = $state(normalizeFunding("real"));
+  const funding = $derived<FundingBook>(book ?? ownFunding);
+  // Inclusive UTC days; the route only takes `since`, so the upper bound is applied here.
+  const sinceIso = $derived(start ? `${start}T00:00:00.000Z` : undefined);
+  const untilMs = $derived(end ? Date.parse(`${end}T00:00:00.000Z`) + 86_400_000 : null);
   let unassigned = $state(0); // paper rows in the fetched pages that fit neither paper book
   let win = $state("7d");
   let rows = $state<ClosedTrade[]>([]);
@@ -59,14 +67,19 @@
     // two paper books need paper rows from the server and a config read.
     const paper = isPaperBook(funding);
     const [{ rows: pageRaw, hasMore: more }, cfg] = await Promise.all([
-      api.closedTradesPage({ since: sinceFor(win), includePaper: paper, limit: PAGE_LIMIT, offset: rawOffset }),
+      api.closedTradesPage({ since: embedded ? sinceIso : sinceFor(win), includePaper: paper, limit: PAGE_LIMIT, offset: rawOffset }),
       api.config().catch(() => null),
     ]);
     rawOffset += pageRaw.length;
     hasMore = more;
     const books = accountBooks(cfg);
     unassigned += paper ? countUnassigned(pageRaw, books) : 0;
-    const filtered = pageRaw.filter((t) => bookOfRow(t, books) === funding);
+    const filtered = pageRaw.filter((t) => {
+      if (bookOfRow(t, books) !== funding) return false;
+      if (untilMs == null) return true;
+      const c = t.closedAt ? Date.parse(t.closedAt) : NaN;
+      return Number.isNaN(c) || c < untilMs; // an unparseable close time is kept, never invented away
+    });
     if (reset) {
       rows = filtered;
     } else {
@@ -115,6 +128,8 @@
   $effect(() => {
     funding;
     win;
+    sinceIso;
+    untilMs;
     load();
   });
   onMount(load);
@@ -154,10 +169,12 @@
 
 <section>
   <div class="head">
-    <h2>Trades</h2>
+    <h2>Trades{#if embedded} <span class="muted small">· {start} → {end} · book follows the page</span>{/if}</h2>
     <div class="controls">
-      <Segmented options={FUNDING_OPTIONS} bind:value={funding} />
-      <Segmented options={WINDOW_OPTIONS} bind:value={win} />
+      {#if !embedded}
+        <Segmented options={FUNDING_OPTIONS} bind:value={ownFunding} />
+        <Segmented options={WINDOW_OPTIONS} bind:value={win} />
+      {/if}
       <button class="refresh" onclick={refresh} disabled={loading}>{loading ? "Refreshing…" : "↻ Refresh"}</button>
     </div>
   </div>
