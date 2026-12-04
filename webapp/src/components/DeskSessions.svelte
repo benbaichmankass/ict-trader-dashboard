@@ -10,11 +10,12 @@
   import { gotoDetail } from "../lib/nav";
   import {
     groupSessions, decisionsText, implementedSummary, implementedText, altText, symbolSide, utcStamp,
-    packetHref, actionKind, areaLabel, fmtR, type DeskResponse,
+    packetHref, actionKind, areaLabel, fmtR, SESSION_PAGE, DESK_LIMIT_MAX, deskHasMore, deskNextPage, type DeskResponse,
   } from "../lib/desk";
 
   const POLL_MS = 60_000;
-  const LIMIT = 200;
+  let limit = $state(200); // grows by 200 (max 1000) when "Load more" runs past a truncated read
+  let shown = $state(SESSION_PAGE);
   let resp = $state<DeskResponse | null>(null);
   let loadError = $state<string | null>(null);
   let loading = $state(true);
@@ -24,7 +25,7 @@
   async function load() {
     const mine = ++seq;
     try {
-      const r = await api.deskDecisions({ limit: LIMIT, since: new Date(Date.now() - 24 * 3600e3).toISOString() });
+      const r = await api.deskDecisions({ limit, since: new Date(Date.now() - 24 * 3600e3).toISOString() });
       if (mine !== seq) return;
       resp = r;
       loadError = null;
@@ -51,7 +52,13 @@
   const why = $derived(loadError ?? resp?.why ?? null);
   const rows = $derived(!loadError && Array.isArray(resp?.rows) ? resp!.rows! : []);
   const sessions = $derived(groupSessions(rows));
-  const truncated = $derived(rows.length >= LIMIT);
+  const truncated = $derived(rows.length >= limit && limit >= DESK_LIMIT_MAX);
+  const hasMore = $derived(deskHasMore(shown, sessions.length, rows.length, limit));
+  function loadMore() {
+    const n = deskNextPage(shown, sessions.length, rows.length, limit);
+    shown = n.shown;
+    if (n.limit !== limit) { limit = n.limit; loading = true; load(); }
+  }
 </script>
 
 <div class="panel ds" data-testid="sessions-panel">
@@ -68,7 +75,7 @@
   {:else if readState === null}
     <div class="err pad small">The bot did not report a read state for this response.</div>
   {:else}
-    {#if truncated}<div class="muted pad small">Only the newest {LIMIT} decisions were read; older sessions in the window may be missing.</div>{/if}
+    {#if truncated}<div class="muted pad small">Only the newest {limit} decisions were read; older sessions in the window may be missing.</div>{/if}
     {#if resp?.outcomes_read_state && resp.outcomes_read_state !== "read"}
       <div class="muted pad small">Order / fill outcomes: {resp.outcomes_read_state} — shown as "{DASH}" where unknown.</div>
     {:else if rows.length > 0 && rows.every((r) => r.implemented === undefined)}
@@ -78,7 +85,7 @@
       <div class="muted pad small">No sessions match.</div>
     {:else}
       <div class="list">
-        {#each sessions as s (s.key)}
+        {#each sessions.slice(0, shown) as s (s.key)}
           {@const first = s.rows[0]}
           <div class="sess">
             <button class="srow" onclick={() => (open[s.key] = !open[s.key])} aria-expanded={!!open[s.key]}>
@@ -122,6 +129,9 @@
           </div>
         {/each}
       </div>
+      {#if hasMore}
+        <button class="more" onclick={loadMore} disabled={loading}>{loading ? "Loading…" : "Load more"}</button>
+      {/if}
     {/if}
   {/if}
 </div>
@@ -152,6 +162,9 @@
   .badge.impl-no { color: #e0a800; border-color: #e0a800; }
   .badge.impl-unk { color: var(--muted); }
   a, .lnk { color: var(--accent); }
+  .more { display: block; width: 100%; text-align: left; background: none; border: none; border-top: 1px solid var(--border); color: var(--accent); cursor: pointer; font-size: 12.5px; padding: 8px 14px; }
+  .more:hover { text-decoration: underline; }
+  .more:disabled { opacity: 0.6; cursor: default; text-decoration: none; }
   .lnk { all: unset; cursor: pointer; color: var(--accent); }
   @media (max-width: 760px) { .impl { margin-left: 0; width: 100%; } .card { padding-left: 14px; } }
 </style>

@@ -277,7 +277,7 @@
     if (n.has(k)) n.delete(k); else n.add(k);
     openClosed = n;
   }
-  const RECENT_BATCH = 10; // "Show more" fetches the next server batch; // well within the bot's 200-row page cap (trades_closed.py)
+  const RECENT_BATCH = 15; // first page and each "Load more" (operator 2026-12-04): 15 rows; well within the bot's 200-row page cap (trades_closed.py)
 
   let recentClosedRows = $state<ClosedTrade[]>([]);
   let recentClosedLoading = $state(true);
