@@ -41,6 +41,13 @@ export interface DeskRow {
   verdict_detail?: string | null;
   backfilled?: boolean | null;
   brief_trade_index?: number | null;
+  // Outcomes (backend #31451; null = unknown, NOT false). Absent on a bot that predates it.
+  implemented?: boolean | null;
+  order_status?: string | null;
+  refusal_reason?: string | null;
+  order_package_id?: string | null;
+  fill?: { price?: number | null; qty?: number | null; filled_at?: string | null } | null;
+  accounts?: string[] | null;
 }
 
 export interface DeskResponse {
@@ -48,6 +55,7 @@ export interface DeskResponse {
   why?: string | null;
   total?: number | null;
   unparseable_lines?: number | null;
+  outcomes_read_state?: string | null;
   population?: string | null;
   rows?: DeskRow[] | null;
   counts?: { by_action?: Record<string, number> | null; by_area?: Record<string, number> | null } | null;
@@ -136,4 +144,58 @@ export function matchesSymbol(row: DeskRow, q: string): boolean {
 export function countEntries(m: Record<string, number> | null | undefined): [string, number][] {
   if (!m || typeof m !== "object") return [];
   return Object.entries(m).filter(([, v]) => typeof v === "number").sort((a, b) => b[1] - a[1]);
+}
+
+
+// ---- Desk sessions (Overview, last 24 h): decisions grouped by the packet that produced them -------------
+
+export interface DeskSession {
+  /** packet_id, or `decision:<id>` for a row with no packet (never merged into another session). */
+  key: string;
+  packet_id: string | null;
+  rows: DeskRow[]; // newest first
+  latest: string | null; // newest judged_at
+}
+
+/** Group decisions into sessions by packet_id, newest session first; rows without a packet stand alone. */
+export function groupSessions(rows: DeskRow[]): DeskSession[] {
+  const by = new Map<string, DeskSession>();
+  for (const r of rows) {
+    const key = has(r.packet_id) ? r.packet_id : `decision:${r.decision_id}`;
+    let s = by.get(key);
+    if (!s) { s = { key, packet_id: has(r.packet_id) ? r.packet_id : null, rows: [], latest: null }; by.set(key, s); }
+    s.rows.push(r);
+  }
+  const t = (iso: string | null | undefined) => { const n = has(iso) ? Date.parse(iso) : NaN; return Number.isNaN(n) ? null : n; };
+  const out = [...by.values()];
+  for (const s of out) {
+    s.rows.sort((a, b) => (t(b.judged_at) ?? -Infinity) - (t(a.judged_at) ?? -Infinity));
+    s.latest = s.rows.find((r) => t(r.judged_at) !== null)?.judged_at ?? null;
+  }
+  return out.sort((a, b) => (t(b.latest) ?? -Infinity) - (t(a.latest) ?? -Infinity));
+}
+
+/** "implemented" / "not implemented" / "—": null stays unknown, never false. */
+export function implementedText(v: boolean | null | undefined): string {
+  return v === true ? "implemented" : v === false ? "not implemented" : DESK_DASH;
+}
+
+/** One line for the session row: "2 decisions · 1 trade, 1 no-trade". */
+export function decisionsText(rows: DeskRow[]): string {
+  const trade = rows.filter((r) => actionKind(r.action) === "trade").length;
+  const no = rows.filter((r) => actionKind(r.action) === "no_trade").length;
+  const unk = rows.length - trade - no;
+  const parts = [trade ? `${trade} trade` : "", no ? `${no} no-trade` : "", unk ? `${unk} ${DESK_DASH}` : ""].filter(Boolean);
+  return `${rows.length} decision${rows.length === 1 ? "" : "s"} · ${parts.join(", ")}`;
+}
+
+/** Of the session's TRADE decisions: how many are known implemented / not / unknown, as one phrase. */
+export function implementedSummary(rows: DeskRow[]): string {
+  const trades = rows.filter((r) => actionKind(r.action) === "trade");
+  if (trades.length === 0) return "no trade proposed";
+  const yes = trades.filter((r) => r.implemented === true).length;
+  const no = trades.filter((r) => r.implemented === false).length;
+  const unk = trades.length - yes - no;
+  const parts = [yes ? `${yes} implemented` : "", no ? `${no} not implemented` : "", unk ? `${unk} unknown` : ""].filter(Boolean);
+  return parts.join(" · ");
 }

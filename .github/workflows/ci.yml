@@ -219,6 +219,21 @@ jobs:
       - name: Book classification contract
         run: node webapp/tests/funding-books.mjs
 
+  webapp-desk-sessions:
+    # Overview desk sessions: grouped by packet, newest first; an unknown order/fill outcome is never
+    # shown as "not implemented". Zero dependencies.
+    name: webapp-desk-sessions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prove the checker can fail
+        run: node webapp/tests/desk-sessions.mjs --self-test
+      - name: Desk sessions grouping contract
+        run: node webapp/tests/desk-sessions.mjs
+
   webapp-chart-frame:
     # Open-trade chart framing (operator rule 2026-11-15): x = trade open -> current bar,
     # y = first SL -> farthest TP, +5% each side. The card once opened on two huge bars

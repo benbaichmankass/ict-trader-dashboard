@@ -16,6 +16,7 @@
   import { byRank, isRefusal, neighbourId, refusalText, type ReorderDir } from "../lib/workReorder";
   import { startDrag, type Drop } from "../lib/dragRows";
   import WorkRowCard from "../components/WorkRowCard.svelte";
+  import DeskSessions from "../components/DeskSessions.svelte";
 
   // One funding toggle per tab — four books, never blended: Live money · Prop ·
   // Paper portfolio · Paper testing (lib/funding.ts) — + the 24h/7d/30d/All
@@ -568,6 +569,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Last 24 h of desk sessions: rows open into cards (operator 2026-12-04). -->
+  <DeskSessions />
 
   <!-- UI-REDESIGN-2026-11 decision: news is ONE LINE — the latest news-layer
        decision's sentiment + one headline. Absent → "—". -->
