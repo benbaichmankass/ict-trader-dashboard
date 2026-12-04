@@ -10,7 +10,6 @@
   import Reports from "./routes/Reports.svelte";
   import OrderPackages from "./routes/OrderPackages.svelte";
   import DeskDecisions from "./routes/DeskDecisions.svelte";
-  import Insights from "./routes/Insights.svelte";
   import Roadmap from "./routes/Roadmap.svelte";
   import Segmented from "./components/Segmented.svelte";
   import Work from "./routes/Work.svelte";
@@ -20,9 +19,7 @@
   import DataExplorer from "./routes/DataExplorer.svelte";
   import GPUSpend from "./routes/GPUSpend.svelte";
   import Models from "./routes/Models.svelte";
-  import ExitLadder from "./routes/ExitLadder.svelte";
   import Backtesting from "./routes/Backtesting.svelte";
-  import Promotion from "./routes/Promotion.svelte";
   import Runbooks from "./routes/Runbooks.svelte";
   import WakeSwitches from "./routes/WakeSwitches.svelte";
   import System from "./routes/System.svelte";
@@ -128,16 +125,13 @@
     Signals,
     "Order Packages": OrderPackages,
     "Desk decisions": DeskDecisions,
-    Insights,
     Prop,
     Health,
     Logs,
     "Data Explorer": DataExplorer,
     "GPU Spend": GPUSpend,
     Models,
-    "Exit Ladder": ExitLadder,
     Backtesting,
-    Promotion,
     Runbooks,
     "Feature Impact": FeatureImpact,
     "Signals Catalog": SignalsCatalog,

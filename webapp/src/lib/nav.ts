@@ -36,16 +36,13 @@ export const SECTION_NAMES = Object.keys(SECTIONS);
 // One-line blurb per sub-page (mirrors PAGE_DESC).
 export const PAGE_DESC: Record<string, string> = {
   Performance: "Analytics deep-dive: equity curve, win-rate, expectancy, per-strategy + per-symbol.",
-  Insights: "AI-analyst narrative + grade for the book and each strategy.",
   Reports: "Consolidated /system-report executive reports (health + trading + ML).",
   Strategies: "Live-runtime per-strategy status, routing, P&L curve, review packet.",
   Models: "ML fleet — per-model stage, training metric, drift.",
   "Signals Catalog": "Every input the system reads — family, kind, timeframe, which strategies and models consume it, health and freshness.",
   "Feature Impact": "Which feature families each ML leans on, by asset class / ML type / stage — drill into features. Model-internal importance share, not edge.",
   "GPU Spend": "Spot-GPU training cost — per-session + monthly total vs the $10 cap.",
-  "Exit Ladder": "ExitPlan laddered-vs-single-target soak (observe-only).",
   Backtesting: "Trainer-VM sweeps + on-demand /test runs.",
-  Promotion: "Shadow-model promotion-readiness tracker.",
   News: "News-layer decisions (veto / boost / reduce) per actionable signal.",
   Accounts: "Per-account balance, realised/unrealised P&L, trade log.",
   Prop: "Breakout rule-distance cushion, report-back, journal.",
@@ -79,16 +76,13 @@ export const IMPLEMENTED_PAGES = new Set<string>([
   "Signals",
   "Order Packages",
   "Desk decisions",
-  "Insights",
   "Prop",
   "Health",
   "Logs",
   "Data Explorer",
   "GPU Spend",
   "Models",
-  "Exit Ladder",
   "Backtesting",
-  "Promotion",
   "Runbooks",
   "Feature Impact",
   "Signals Catalog",
@@ -97,8 +91,9 @@ export const IMPLEMENTED_PAGES = new Set<string>([
   "Gates",
 ]);
 
-// Insights / Exit Ladder / Promotion / Positions are no longer in SECTIONS
-// (so unreachable from nav); their components stay in the repo.
+// Insights / Exit Ladder / Promotion were removed outright (UI-REDESIGN-2026-11; the
+// promotion history lives on Models). Positions is no longer in SECTIONS (so
+// unreachable from nav); its component stays in the repo.
 const SPECIAL_SECTIONS = new Set(["Overview", "Learning"]);
 export function isSpecial(section: string): boolean {
   return SPECIAL_SECTIONS.has(section);
