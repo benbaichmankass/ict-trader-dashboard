@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy } from "svelte";
+  import ResearchPipeline from "../lib/ResearchPipeline.svelte";
   import { api, type BotStats, type Performance, type Position, type ClosedTrade } from "../lib/api";
   import { FUNDING_OPTIONS, DAY_SNAPS, sinceDays, perfWindowFor, gotoDetail } from "../lib/nav";
   import { accountBooks, bookOfRow, isPaperBook, normalizeFunding, countUnassigned, FUNDING_BOOKS, FUNDING_LABEL, type FundingBook } from "../lib/funding";
@@ -51,9 +52,6 @@
   let workSnapError = $state<string | null>(null);
   let ddTripped = $state(0); // armed accounts whose daily drawdown switch is tripped
   let ltrPending = $state(0); // LTR trade decisions waiting (bound out of TradeApprovals)
-  // Work "testing queue" (GET /api/bot/work/testing-queue, bot #25231); null until it answers 200.
-  let tq = $state<any>(null);
-  let tqState = $state("loading");
   let pnl30 = $state<Array<{ date?: string; pnl?: number | null }>>([]);
   let apiError = $state<string | null>(null);
 
@@ -208,8 +206,6 @@
       }),
       // Prop lives in its own journal; a failure here must not blank the rest.
       (() => { const w = win; return api.propOverview(w).then((v) => { if (w === win) propOverview = v; }); })(),
-      api.testingQueue().then((r) => { if (r.status === 200 && r.body) { tq = r.body; tqState = "read"; } else { tq = null; tqState = String(r.status); } })
-        .catch(() => { tq = null; tqState = "error"; }),
       api.workSnapshot().then((v) => { workSnap = v; workSnapError = null; })
         .catch((e) => { workSnapError = e instanceof Error ? e.message : String(e); throw e; }),
       // Glance-card + sparkline data — each degrades to its own empty state.
@@ -626,20 +622,7 @@
         {/if}
       </div>
       <div class="wcard">
-        <div class="wh">🧪 Testing queue · {tq && tq.read_state !== "could_not_look" && tq.n_running != null ? tq.n_running : DASH}</div>
-        {#if !tq}
-          <div class="muted small">{tqState === "loading" ? "Loading…" : "could not look — the testing-queue route is not deployed on the bot yet."}</div>
-        {:else if tq.read_state === "could_not_look"}
-          <div class="muted small">could not look — {(tq.sources ?? []).map((x: any) => x.detail).filter(Boolean).join("; ") || "no source readable"}</div>
-        {:else}
-          {#each tq.running ?? [] as r (r.id)}
-            <div class="wrow" title={`${r.source ?? ""}${r.started_at ? ` · started ${r.started_at}` : ""}`}><span class="mono wid">{r.title ?? r.id}</span> <span class="muted">{r.infra ?? r.kind ?? DASH}{r.started_at ? ` · ${agoFromIso(r.started_at)}` : ""}</span></div>
-          {:else}
-            <div class="muted small">Nothing running on the ML/training infra.</div>
-          {/each}
-          {#if tq.read_state === "partial"}<div class="muted small">partial: {(tq.sources ?? []).filter((x: any) => x.read_state !== "read").map((x: any) => x.source).join(", ")} could not be read</div>{/if}
-          <div class="muted small">Hugging Face jobs: {tq.hf_jobs?.read_state === "could_not_look" ? "could not look" : (tq.hf_jobs?.read_state ?? DASH)}</div>
-        {/if}
+        <ResearchPipeline />
       </div>
     </div>
   </div>

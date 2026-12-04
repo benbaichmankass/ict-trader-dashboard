@@ -756,8 +756,8 @@ export const api = {
   // The weekly performance-review outputs: list + one review's content (bot #25231).
   performanceReviews: (limit = 50) => statusGet(`/api/bot/performance/reviews?limit=${limit}`),
   performanceReview: (id: string) => statusGet(`/api/bot/performance/reviews/${encodeURIComponent(id)}`),
-  // Work "testing queue": { read_state, n_running (nullable), running[], sources[], hf_jobs }.
-  testingQueue: () => statusGet("/api/bot/work/testing-queue"),
+  // Research pipeline: { read_state, recent[], queue[], queueTotal, hasMore } (the old /work/testing-queue route was never built).
+  researchPipeline: (offset = 0, limit = 10) => statusGet(`/api/bot/research/pipeline?offset=${offset}&limit=${limit}`),
   healthLatest: (signal?: AbortSignal) => get<any>("/api/bot/health/latest", signal),
   // Prop manual-bridge phone app's recent step runs (ungated) — the health bar reads
   // the newest run's `last_at` as the phone's last-seen time.
@@ -816,6 +816,10 @@ export const api = {
   // Refusals (400/401/404/409/503…) carry a `detail` the caller shows verbatim.
   workReorder: (id: string, direction: "up" | "down", over: string, signal?: AbortSignal) =>
     post(`/api/bot/work/reorder`, { id, direction, over }, signal),
+  // Research pipeline: move one queued unit up/down (session-gated; the bot pins the order in work_store.db and
+  // the dispatcher applies it). Refusals carry `detail`/`error`.
+  researchReorder: (id: string, direction: "up" | "down", signal?: AbortSignal) =>
+    post(`/api/bot/research/pipeline/reorder`, { id, direction }, signal),
   gateDecision: (id: string, decision: string, note: string, signal?: AbortSignal) =>
     post(`/api/bot/gates/${encodeURIComponent(id)}/decision`, { decision, note }, signal),
 
