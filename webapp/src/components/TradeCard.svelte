@@ -6,6 +6,8 @@
   import { money, num, signClass, agoFromIso, DASH } from "../lib/format";
   import { barsToLoad, frameFor, intervalSec } from "../lib/chartFrame";
   import { toSec } from "../lib/chartTime";
+  import { bybitLast, isBybitLinear, liveUpnl } from "../lib/bybitStream";
+  import { upnlView } from "../lib/upnl";
   import LiveChart from "./LiveChart.svelte";
   import EntryWhy from "./EntryWhy.svelte";
 
@@ -32,6 +34,7 @@
   const a = $derived(p as any);
 
   const sell = $derived(String(p.side ?? "").toLowerCase().startsWith("s"));
+  const uv = $derived(upnlView(p, p.symbol && isBybitLinear(p.symbol) ? liveUpnl(p, $bybitLast[p.symbol]) : null));
   // Reward:risk from the row's own entry/SL/TP; null when any leg is missing.
   const rr = $derived.by(() => {
     const e = p.entryPrice, s = p.stopLoss, t = p.takeProfit;
@@ -117,8 +120,8 @@
     <div><dt>Strategy</dt><dd>{f(p.pattern ?? pkg?.strategy)}</dd></div>
     <div><dt>Account</dt><dd>{f(p.account)}</dd></div>
     <div><dt>Opened</dt><dd>{p.openedAt ? agoFromIso(p.openedAt) : DASH}</dd></div>
-    <div><dt>uPnL</dt><dd class="mono {signClass(p.unrealizedPnl)}">{p.unrealizedPnl == null ? DASH : money(p.unrealizedPnl, { sign: true })}</dd></div>
-    <div><dt>uPnL source</dt><dd>{f(p.unrealizedPnlSource)}</dd></div>
+    <div><dt>uPnL</dt><dd class="mono {signClass(uv.value)}" title={uv.title}>{uv.value == null ? DASH : money(uv.value, { sign: true })}</dd></div>
+    <div><dt>uPnL source</dt><dd>{uv.label}</dd></div>
     <div><dt>Confidence</dt><dd class="mono">{(a.confidence ?? pkg?.confidence) == null ? DASH : String(a.confidence ?? pkg?.confidence)}</dd></div>
   </dl>
   <LiveChart {candles} positions={[p]} signals={entrySignals} brackets={bh} {decisions} {frame} height={narrow ? 220 : 260} />
