@@ -295,7 +295,7 @@
     {:else}
       <div class="scroll" bind:clientWidth={scrollW}>
         <table>
-          <thead><tr><th>Symbol</th><th>Opened</th><th>Side</th><th class="r hide-sm">Qty</th><th class="r hide-sm">Entry</th><th class="r hide-sm">SL</th><th class="r hide-sm">TP</th><th>Strategy</th><th class="hide-sm">Account</th><th class="r">uPnL</th></tr></thead>
+          <thead><tr><th>Symbol</th><th>Opened</th><th>Account</th><th>Side</th><th class="r hide-sm">Qty</th><th class="r hide-sm">Entry</th><th class="r hide-sm">SL</th><th class="r hide-sm">TP</th><th>Strategy</th><th class="r">uPnL</th></tr></thead>
           <tbody>
             {#each segOpen as p, i (p.id ?? i)}
               {@const k = String(p.id ?? i)}
@@ -305,6 +305,7 @@
                 onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleCard(k); } }}>
                 <td class="sym">{openCards.has(k) ? "▾" : "▸"} {p.symbol ?? DASH}{#if p.accountClass === "prop"} <span class="pbadge">prop</span>{/if}</td>
                 <td class="muted when">{agoFromIso(p.openedAt)}</td>
+                <td class="muted acct">{p.account ?? DASH}{#if p.accountClass === "prop"} <span class="pbadge">prop</span>{/if}</td>
                 <td class={String(p.side).toLowerCase() === "sell" ? "neg" : "pos"}>{(p.side ?? DASH).toString().toUpperCase()}</td>
                 <td class="r mono hide-sm">{p.qty ?? DASH}</td>
                 <td class="r mono hide-sm">{money(p.entryPrice)}</td>
@@ -312,7 +313,6 @@
                 <td class="r mono hide-sm">{p.stopLoss ? money(p.stopLoss) : DASH}</td>
                 <td class="r mono hide-sm">{p.takeProfit ? money(p.takeProfit) : DASH}</td>
                 <td class="muted strat">{p.pattern ?? DASH}</td>
-                <td class="muted hide-sm">{p.account ?? DASH}{#if p.accountClass === "prop"} <span class="pbadge">prop</span>{/if}</td>
                 <td class="r mono {signClass(uv.value)}" title={uv.title}>{uv.value == null ? DASH : money(uv.value, { sign: true })}<div class="est ulabel">{uv.label}</div></td>
               </tr>
               {#if openCards.has(k)}
@@ -352,7 +352,7 @@
     .ot th, .ot td { padding: 6px 5px; }
     .ulabel { white-space: normal; max-width: 8.5rem; margin-left: auto; line-height: 1.25; }
   }
-  td.when { white-space: nowrap; }
+  td.when, td.acct { white-space: nowrap; }
   td.strat { white-space: normal; overflow-wrap: anywhere; min-width: 7.5rem; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .metric { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
