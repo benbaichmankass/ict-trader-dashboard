@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Open-trades table keeps its "Opened" age column: present, right after Symbol, NOT hidden on a
+ * Open-trades table keeps its "Opened" age and "Account" columns: present, right after Symbol, NOT hidden on a
  * phone (#293 had hidden it and left it last), and the body cell count matches the header.
  * Usage: node webapp/tests/open-age.mjs [--self-test]
  */
@@ -20,6 +20,9 @@ export function check(src) {
     if (i !== 1) fails.push(`Opened at index ${i}, want 1 (right after Symbol)`);
     if (/hide-sm/.test(cols[i].attrs)) fails.push("Opened is hidden on phone");
   }
+  const a = cols.findIndex((c) => c.name === "Account");
+  if (a < 0) fails.push("no Account header");
+  else if (/hide-sm/.test(cols[a].attrs)) fails.push("Account is hidden on phone");
   if (!/agoFromIso\(p\.openedAt\)/.test(src)) fails.push("body cell does not render agoFromIso(p.openedAt)");
   const row = src.match(/<tr class="click"[\s\S]*?<\/tr>/)?.[0] ?? "";
   const tds = (row.match(/<td[ >]/g) ?? []).length;
