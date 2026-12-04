@@ -8,6 +8,7 @@
   import { closedFills, fillClosedAt, fillProvenance } from "../lib/propPnl";
   import { money, signClass, DASH, agoFromIso } from "../lib/format";
   import ExecSummary from "../components/ExecSummary.svelte";
+  import DeskPending from "../components/DeskPending.svelte";
   import EquityChart from "../components/EquityChart.svelte";
   import TradeApprovals from "../components/TradeApprovals.svelte";
   import { acquireStream, onStreamFrame, streamStatus, isStreamLive } from "../lib/stream";
@@ -476,6 +477,9 @@
   {/if}
 
   <ExecSummary {stats} {perf} {positions} {balances} {config} {strategies} {funding} {win} {days} {propOverview} {testingPerf} onpick={(b) => (funding = b)} />
+
+  <!-- Pending trades: approved desk / macro limits not yet filled (operator 2026-12-04). -->
+  <DeskPending />
 
   <!-- UI-REDESIGN-2026-11 (4): the work queue as THREE cards — waiting on me ·
        in flight now (Claude lanes) · testing queue — plus the link to Work.

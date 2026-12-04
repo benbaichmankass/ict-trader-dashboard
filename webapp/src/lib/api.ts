@@ -11,6 +11,7 @@ import type { DbOverview } from "./dbOverview";
 import { buildSignalsCatalogQuery, type SignalsCatalogQuery } from "./signalsCatalog";
 import { buildCatalogQuery, type CatalogQuery, type CatalogResponse, type CatalogDetail } from "./catalog";
 import { buildDeskQuery, type DeskFilters, type DeskResponse } from "./desk";
+import type { PendingResponse } from "./deskPending";
 import { buildGatesQuery, type GateFilters, type GatesResponse, type GateDetailResponse } from "./gates";
 
 /**
@@ -788,6 +789,9 @@ export const api = {
   // deploys — the page renders that as could_not_look, never as an empty list.
   deskDecisions: (f: DeskFilters = {}, signal?: AbortSignal) =>
     get<DeskResponse>(`/api/bot/desk/decisions?${buildDeskQuery(f)}`, signal),
+  // Overview → Pending trades (operator 2026-12-04): approved desk/macro limits not yet filled. Read-only,
+  // ungated. 404 until the bot route deploys (backend #31449) — the panel renders that as could_not_look.
+  deskPendingOrders: (signal?: AbortSignal) => get<PendingResponse>("/api/bot/desk/pending-orders", signal),
   // Admin → Gates: the gate registry (operator ask 2026-11-12). Reads go
   // through `get` like every other route; the decision is the one write.
   gates: (f: GateFilters = {}, signal?: AbortSignal) => {
