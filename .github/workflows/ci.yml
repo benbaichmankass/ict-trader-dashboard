@@ -249,6 +249,20 @@ jobs:
       - name: uPnL resolution contract
         run: node webapp/tests/upnl.mjs
 
+  webapp-open-age:
+    # Open-trades table keeps its "Opened" age column, near the front and visible on a phone.
+    name: webapp-open-age
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prove the checker can fail
+        run: node webapp/tests/open-age.mjs --self-test
+      - name: Opened column present
+        run: node webapp/tests/open-age.mjs
+
   webapp-prop-rows:
     # Prop + live in one Overview list: de-duplicated by id, newest first, paging-safe, null stays null.
     # Zero dependencies.
