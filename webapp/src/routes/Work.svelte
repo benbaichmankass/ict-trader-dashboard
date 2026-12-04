@@ -1013,7 +1013,7 @@
           The store covers the <span class="mono">{coverage.scope ?? "operating-layer build"}</span>
           only. About {num(coverage.carriedRowsApprox)} carried backlog rows migrate in
           {coverage.carriedRowsMigrateIn ?? "a later phase"}, together with the WIP ceiling.
-          A bug to fix still goes to the review backlogs.
+          A bug to fix: file it in the pipeline or on the checklist.
         </div>
       </div>
     {/if}

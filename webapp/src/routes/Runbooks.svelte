@@ -10,7 +10,7 @@
   // publishing the link on a public Pages site exposes the link, never the
   // content. Recorded here so a future edit does not assume otherwise.
 
-  const REPO = "https://github.com/benbaichmankass/Metis-Insights";
+  const REPO = "https://github.com/benbaichmankass/JTA-Trader";
 
   const primary = {
     href: "https://claude.ai/code/artifact/929c5267-a297-40a3-9b91-b8c3b39bd813",
@@ -23,37 +23,23 @@
 
   const refs: { href: string; title: string; blurb: string }[] = [
     {
-      href: `${REPO}/issues/6927`,
-      title: "Claude coordination board",
+      href: `${REPO}/tree/main/docs/claude/work/checklist`,
+      title: "Work checklist",
       blurb:
-        "The live board every running session posts START / QUESTION / DONE to. " +
-        "Faster than the committed merge queue — this is where concurrent work is visible.",
+        "One JSON row per piece of work: state, owner, blockers, priority rank, notes. " +
+        "The live successor to the old open-items and owed-decisions registers.",
     },
     {
-      href: `${REPO}/blob/main/docs/claude/DUE.md`,
-      title: "What is due today",
-      blurb:
-        "Rendered each morning at 05:50 UTC from six registers: open items, operator-owed " +
-        "decisions, queued research, probe results, red crons, unlanded automation.",
+      href: `${REPO}/tree/main/docs/claude/work/pipeline`,
+      title: "Work pipeline",
+      blurb: "Items filed into the pipeline before they become checklist rows.",
     },
     {
-      href: `${REPO}/blob/main/docs/claude/PROBES.json`,
-      title: "Probe results",
+      href: `${REPO}/tree/main/docs/archive/2026-09-21-operating-reset`,
+      title: "Retired registers (historical)",
       blurb:
-        "Committed at 05:20 UTC — each monitoring row's declared observation, graded " +
-        "pass / fail / could_not_run. A could_not_run is a row nobody is currently watching.",
-    },
-    {
-      href: `${REPO}/blob/main/docs/claude/OPEN-ITEMS.json`,
-      title: "Open items",
-      blurb:
-        "What is in flight: a fix deployed but not yet proven, a soak accruing, a decision " +
-        "pending. The register a session must read before it plans.",
-    },
-    {
-      href: `${REPO}/blob/main/docs/claude/operator-owed-register.json`,
-      title: "Decisions owed to you",
-      blurb: "Rows waiting on an operator call rather than on more work.",
+        "The pre-2026-09-21 coordination board, due list, probe results, open-items and " +
+        "owed-decisions registers, archived. Read for history only; nothing updates them.",
     },
     {
       href: `${REPO}/blob/main/docs/CLAUDE-RULES-CANONICAL.md`,
