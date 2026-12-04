@@ -10,6 +10,7 @@ import { authHeaders, handleUnauthorized } from "./auth";
 import type { DbOverview } from "./dbOverview";
 import { buildSignalsCatalogQuery, type SignalsCatalogQuery } from "./signalsCatalog";
 import { buildCatalogQuery, type CatalogQuery, type CatalogResponse, type CatalogDetail } from "./catalog";
+import { buildDeskQuery, type DeskFilters, type DeskResponse } from "./desk";
 import { buildGatesQuery, type GateFilters, type GatesResponse, type GateDetailResponse } from "./gates";
 
 /**
@@ -783,6 +784,10 @@ export const api = {
   researchUnit: (id: string, signal?: AbortSignal) =>
     get<CatalogDetail>(`/api/bot/research/catalog/${encodeURIComponent(id)}`, signal),
 
+  // Desk decisions (issue #284): read-only, ungated. 404 until the bot route
+  // deploys — the page renders that as could_not_look, never as an empty list.
+  deskDecisions: (f: DeskFilters = {}, signal?: AbortSignal) =>
+    get<DeskResponse>(`/api/bot/desk/decisions?${buildDeskQuery(f)}`, signal),
   // Admin → Gates: the gate registry (operator ask 2026-11-12). Reads go
   // through `get` like every other route; the decision is the one write.
   gates: (f: GateFilters = {}, signal?: AbortSignal) => {

@@ -18,7 +18,7 @@ import { writable } from "svelte/store";
 export const SECTIONS: Record<string, string[]> = {
   Overview: [],
   Performance: ["Performance"],
-  "Strategies & Models": ["Models", "Strategies", "Feature Impact", "Signals Catalog", "Order Packages", "Signals", "Backtesting", "News"],
+  "Strategies & Models": ["Models", "Strategies", "Feature Impact", "Signals Catalog", "Order Packages", "Desk decisions", "Signals", "Backtesting", "News"],
   Accounts: ["Accounts", "Prop"],
   // Activity removed (operator 2026-11-09): Order Packages + Signals moved to Strategies & Models,
   // the closed-trade log (Trades) renders at the bottom of the Performance page.
@@ -52,6 +52,7 @@ export const PAGE_DESC: Record<string, string> = {
   Positions: "Open positions — full detail cards (entry/SL/TP/uPnL + decision).",
   Trades: "Closed-trade history (real / paper / prop).",
   "Order Packages": "Decision-level table with model scores + Claude grade.",
+  "Desk decisions": "Every desk decision (trade or no-trade) with the best alternative it passed on and why.",
   Signals: "Recent ICT detections.",
   "Data Explorer": "Read-only browse of the federated canonical store.",
   Logs: "Merged pipeline + outcome log feed.",
@@ -77,6 +78,7 @@ export const IMPLEMENTED_PAGES = new Set<string>([
   "Trades",
   "Signals",
   "Order Packages",
+  "Desk decisions",
   "Insights",
   "Prop",
   "Health",
