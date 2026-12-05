@@ -61,6 +61,13 @@ export interface Position {
   takeProfit?: number | null;
   pattern?: string | null;
   orderPackageId?: string | null;
+  // Last-known mark (bot UI-POSITION-MARK): the last 5m bar close, when it closed, and whether the venue looks open.
+  // marketState is inferred from bar age (open|closed); null fields mean "could not read", never 0.
+  markPrice?: number | null;
+  markSource?: string | null;
+  markAsOf?: string | null;
+  marketState?: string | null;
+  estimatedOpenR?: number | null;
   // When the live trade review (LTR) last looked at this row's order package (bot UI-LAST-LTR-REVIEW).
   // readState: read | none | no_package | could_not_look. `at` null = unknown or never, never a made-up time.
   lastLtrReview?: LastLtrReview | null;

@@ -63,3 +63,19 @@ export function lastReviewView(r: { at?: string | null; action?: string | null; 
   const utc = new Date(Date.parse(at)).toISOString().replace("T", " ").replace(/:\d\d\.\d+Z$/, " UTC");
   return { text: action ? `${agoFromIso(at)} · ${action}` : agoFromIso(at), title: `Last live review ${utc}${action ? ` — ${action}` : ""}` };
 }
+
+/** Last-known mark for an open trade. `caption` is the short line under a P&L ("market closed · as of 14h ago"), `title`
+ *  the exact UTC time and source; null when the bot gave no mark (then the row shows nothing extra, never a 0). */
+export function markView(p: { markPrice?: number | null; markAsOf?: string | null; marketState?: string | null; markSource?: string | null } | null | undefined): { price: number; caption: string; title: string } | null {
+  const px = p?.markPrice;
+  if (typeof px !== "number" || !Number.isFinite(px)) return null;
+  const asOf = p?.markAsOf;
+  const ok = !isNil(asOf) && !Number.isNaN(Date.parse(asOf));
+  const utc = ok ? new Date(Date.parse(asOf as string)).toISOString().replace("T", " ").replace(/:\d\d\.\d+Z$/, " UTC") : null;
+  const state = p?.marketState === "closed" ? "market closed" : p?.marketState === "open" ? "market open" : "market state unknown";
+  return {
+    price: px,
+    caption: `${state}${ok ? ` · as of ${agoFromIso(asOf)}` : ""}`,
+    title: `${state}; last price ${px}${utc ? ` as of ${utc}` : ""}${p?.markSource ? ` (${p.markSource})` : ""}. Inferred from the last bar's age; no extended-hours or overnight quote is available.`,
+  };
+}
