@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { BotStats, Performance, Position } from "../lib/api";
-  import { money, pct, num, signClass, agoFromIso, lastReviewView, DASH } from "../lib/format";
+  import { money, pct, num, signClass, agoFromIso, lastReviewView, markView, DASH } from "../lib/format";
   import { acquireTicker, bybitLast, isBybitLinear, liveUpnl } from "../lib/bybitStream";
   import { mergeOpenRows } from "../lib/propRows";
   import { upnlView, upnlTotal, upnlCaption, type UpnlView } from "../lib/upnl";
@@ -301,6 +301,7 @@
               {@const k = String(p.id ?? i)}
               {@const uv = viewOf(p, $bybitLast)}
               {@const lr = lastReviewView(p.lastLtrReview)}
+              {@const mk = markView(p)}
               <tr class="click" class:openrow={openCards.has(k)} onclick={() => toggleCard(k)}
                 tabindex="0" role="button" aria-expanded={openCards.has(k)}
                 onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleCard(k); } }}>
@@ -315,7 +316,7 @@
                 <td class="r mono hide-sm">{p.takeProfit ? money(p.takeProfit) : DASH}</td>
                 <td class="muted strat">{p.pattern ?? DASH}</td>
                 <td class="muted lastrev" title={lr.title}>{lr.text}</td>
-                <td class="r mono {signClass(uv.value)}" title={uv.title}>{uv.value == null ? DASH : money(uv.value, { sign: true })}<div class="est ulabel">{uv.label}</div></td>
+                <td class="r mono {signClass(uv.value)}" title={uv.title}>{uv.value == null ? DASH : money(uv.value, { sign: true })}<div class="est ulabel">{uv.label}</div>{#if mk}<div class="est ulabel" title={mk.title}>{money(mk.price)} · {mk.caption}</div>{/if}</td>
               </tr>
               {#if openCards.has(k)}
                 <tr class="cardrow"><td colspan="11"><div class="cardpin" style:width={scrollW ? `${scrollW}px` : null}><TradeCard {p} /></div></td></tr>
