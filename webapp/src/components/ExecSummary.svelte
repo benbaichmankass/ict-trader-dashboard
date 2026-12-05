@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { BotStats, Performance, Position } from "../lib/api";
-  import { money, pct, num, signClass, agoFromIso, DASH } from "../lib/format";
+  import { money, pct, num, signClass, agoFromIso, lastReviewView, DASH } from "../lib/format";
   import { acquireTicker, bybitLast, isBybitLinear, liveUpnl } from "../lib/bybitStream";
   import { mergeOpenRows } from "../lib/propRows";
   import { upnlView, upnlTotal, upnlCaption, type UpnlView } from "../lib/upnl";
@@ -295,11 +295,12 @@
     {:else}
       <div class="scroll" bind:clientWidth={scrollW}>
         <table>
-          <thead><tr><th>Symbol</th><th>Opened</th><th>Account</th><th>Side</th><th class="r hide-sm">Qty</th><th class="r hide-sm">Entry</th><th class="r hide-sm">SL</th><th class="r hide-sm">TP</th><th>Strategy</th><th class="r">uPnL</th></tr></thead>
+          <thead><tr><th>Symbol</th><th>Opened</th><th>Account</th><th>Side</th><th class="r hide-sm">Qty</th><th class="r hide-sm">Entry</th><th class="r hide-sm">SL</th><th class="r hide-sm">TP</th><th>Strategy</th><th>Last review</th><th class="r">uPnL</th></tr></thead>
           <tbody>
             {#each segOpen as p, i (p.id ?? i)}
               {@const k = String(p.id ?? i)}
               {@const uv = viewOf(p, $bybitLast)}
+              {@const lr = lastReviewView(p.lastLtrReview)}
               <tr class="click" class:openrow={openCards.has(k)} onclick={() => toggleCard(k)}
                 tabindex="0" role="button" aria-expanded={openCards.has(k)}
                 onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleCard(k); } }}>
@@ -313,10 +314,11 @@
                 <td class="r mono hide-sm">{p.stopLoss ? money(p.stopLoss) : DASH}</td>
                 <td class="r mono hide-sm">{p.takeProfit ? money(p.takeProfit) : DASH}</td>
                 <td class="muted strat">{p.pattern ?? DASH}</td>
+                <td class="muted lastrev" title={lr.title}>{lr.text}</td>
                 <td class="r mono {signClass(uv.value)}" title={uv.title}>{uv.value == null ? DASH : money(uv.value, { sign: true })}<div class="est ulabel">{uv.label}</div></td>
               </tr>
               {#if openCards.has(k)}
-                <tr class="cardrow"><td colspan="10"><div class="cardpin" style:width={scrollW ? `${scrollW}px` : null}><TradeCard {p} /></div></td></tr>
+                <tr class="cardrow"><td colspan="11"><div class="cardpin" style:width={scrollW ? `${scrollW}px` : null}><TradeCard {p} /></div></td></tr>
               {/if}
             {/each}
           </tbody>

@@ -46,3 +46,20 @@ export function agoFromIso(iso: string | null | undefined): string {
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
   return `${Math.floor(s / 86400)}d ago`;
 }
+
+/** "Last review" cell for an open trade: relative age + action, with the exact UTC time as the tooltip.
+ *  A null `at` (no review, no package, or the bot could not read the reviews) is an em dash, never a time. */
+export function lastReviewView(r: { at?: string | null; action?: string | null; readState?: string | null } | null | undefined): { text: string; title: string } {
+  const at = r?.at;
+  if (isNil(at) || Number.isNaN(Date.parse(at))) {
+    const why: Record<string, string> = {
+      none: "No live review recorded for this order package",
+      no_package: "This row carries no order package to match a review on",
+      could_not_look: "The bot could not read the live-review records",
+    };
+    return { text: DASH, title: why[r?.readState ?? ""] ?? "Last live review: not available" };
+  }
+  const action = isNil(r?.action) ? "" : String(r!.action).replaceAll("_", " ");
+  const utc = new Date(Date.parse(at)).toISOString().replace("T", " ").replace(/:\d\d\.\d+Z$/, " UTC");
+  return { text: action ? `${agoFromIso(at)} · ${action}` : agoFromIso(at), title: `Last live review ${utc}${action ? ` — ${action}` : ""}` };
+}

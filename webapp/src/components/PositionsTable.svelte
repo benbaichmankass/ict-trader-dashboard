@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Position } from "../lib/api";
-  import { money, num, signClass, DASH } from "../lib/format";
+  import { money, num, signClass, lastReviewView, DASH } from "../lib/format";
 
   let { positions }: { positions: Position[] } = $props();
 
@@ -26,11 +26,13 @@
           <th>Account</th>
           <th class="r">Qty</th>
           <th class="r">Entry</th>
+          <th>Last review</th>
           <th class="r">uPnL</th>
         </tr>
       </thead>
       <tbody>
         {#each positions as p (p.id)}
+          {@const lr = lastReviewView(p.lastLtrReview)}
           <tr>
             <td class="sym">{p.symbol}</td>
             <td class={(p.side ?? "").toLowerCase() === "sell" ? "neg" : "pos"}>
@@ -40,6 +42,7 @@
             <td class="muted">{p.account ?? DASH}</td>
             <td class="r mono">{num(p.qty, 4)}</td>
             <td class="r mono">{money(p.entryPrice)}</td>
+            <td class="muted" title={lr.title}>{lr.text}</td>
             <td class="r mono {signClass(p.unrealizedPnl)}">{money(p.unrealizedPnl, { sign: true })}</td>
           </tr>
         {/each}

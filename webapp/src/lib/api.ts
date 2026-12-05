@@ -60,6 +60,17 @@ export interface Position {
   stopLoss?: number | null;
   takeProfit?: number | null;
   pattern?: string | null;
+  orderPackageId?: string | null;
+  // When the live trade review (LTR) last looked at this row's order package (bot UI-LAST-LTR-REVIEW).
+  // readState: read | none | no_package | could_not_look. `at` null = unknown or never, never a made-up time.
+  lastLtrReview?: LastLtrReview | null;
+}
+
+export interface LastLtrReview {
+  at: string | null;
+  action: string | null;
+  reviewId?: string | null;
+  readState?: string | null;
 }
 
 export interface Candle {

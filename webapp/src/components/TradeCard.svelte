@@ -3,7 +3,7 @@
   import { api, type Candle, type Position, type BracketHistory } from "../lib/api";
   import { acquireSymbol, cardCandles, cardFeed, seedCandles } from "../lib/cardStream";
   import { bracketsForPosition, packageForPosition } from "../lib/brackets";
-  import { money, num, signClass, agoFromIso, DASH } from "../lib/format";
+  import { money, num, signClass, agoFromIso, lastReviewView, DASH } from "../lib/format";
   import { barsToLoad, frameFor, intervalSec } from "../lib/chartFrame";
   import { toSec } from "../lib/chartTime";
   import { bybitLast, isBybitLinear, liveUpnl } from "../lib/bybitStream";
@@ -34,6 +34,7 @@
   const a = $derived(p as any);
 
   const sell = $derived(String(p.side ?? "").toLowerCase().startsWith("s"));
+  const lr = $derived(lastReviewView(p.lastLtrReview));
   const uv = $derived(upnlView(p, p.symbol && isBybitLinear(p.symbol) ? liveUpnl(p, $bybitLast[p.symbol]) : null));
   // Reward:risk from the row's own entry/SL/TP; null when any leg is missing.
   const rr = $derived.by(() => {
@@ -120,6 +121,7 @@
     <div><dt>Strategy</dt><dd>{f(p.pattern ?? pkg?.strategy)}</dd></div>
     <div><dt>Account</dt><dd>{f(p.account)}</dd></div>
     <div><dt>Opened</dt><dd>{p.openedAt ? agoFromIso(p.openedAt) : DASH}</dd></div>
+    <div><dt>Last review</dt><dd title={lr.title}>{lr.text}</dd></div>
     <div><dt>uPnL</dt><dd class="mono {signClass(uv.value)}" title={uv.title}>{uv.value == null ? DASH : money(uv.value, { sign: true })}</dd></div>
     <div><dt>uPnL source</dt><dd>{uv.label}</dd></div>
     <div><dt>Confidence</dt><dd class="mono">{(a.confidence ?? pkg?.confidence) == null ? DASH : String(a.confidence ?? pkg?.confidence)}</dd></div>
