@@ -24,6 +24,10 @@ export function check(src) {
   if (a < 0) fails.push("no Account header");
   else if (/hide-sm/.test(cols[a].attrs)) fails.push("Account is hidden on phone");
   if (!/agoFromIso\(p\.openedAt\)/.test(src)) fails.push("body cell does not render agoFromIso(p.openedAt)");
+  const lrCol = cols.findIndex((c) => c.name === "Last review");
+  if (lrCol < 0) fails.push("no Last review header");
+  else if (/hide-sm/.test(cols[lrCol].attrs)) fails.push("Last review is hidden on phone");
+  if (!/lastReviewView\(p\.lastLtrReview\)/.test(src)) fails.push("body cell does not render lastReviewView(p.lastLtrReview)");
   const row = src.match(/<tr class="click"[\s\S]*?<\/tr>/)?.[0] ?? "";
   const tds = (row.match(/<td[ >]/g) ?? []).length;
   if (tds !== cols.length) fails.push(`body has ${tds} cells, header ${cols.length}`);
